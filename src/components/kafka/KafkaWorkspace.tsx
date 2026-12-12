@@ -1,0 +1,963 @@
+import { useEffect, useState } from 'react';
+import {
+  Server,
+  MessageSquare,
+  Users,
+  Shield,
+  FileCode2,
+  Workflow,
+  Terminal,
+  Wrench,
+  RefreshCw,
+  Play,
+  Square,
+  Send,
+  Plus,
+  Trash2,
+  RotateCcw,
+  Activity,
+  Download,
+  Volume2,
+} from 'lucide-react';
+import { useAppStore, type KafkaTab } from '@/store/useAppStore';
+import { PayloadViewer } from '@/components/common/PayloadViewer';
+import type {
+  AppLogEntry,
+  BrokerProfile,
+  KafkaAclEntry,
+  KafkaBrokerInfo,
+  KafkaClusterOverview,
+  KafkaConnectorSummary,
+  KafkaConsumerGroupSummary,
+  KafkaConsumerOffsetRow,
+  KafkaMessageRecord,
+  KafkaTopicSummary,
+  NetworkDiagnosticResult,
+  SchemaSubjectSummary,
+  SchemaVersionDetail,
+} from '@shared/types';
+
+const KAFKA_TABS: Array<{ id: KafkaTab; label: string; icon: typeof Server }> = [
+  { id: 'overview', label: 'Cluster & Brokers', icon: Server },
+  { id: 'topics', label: 'Tópicos & Mensagens', icon: MessageSquare },
+  { id: 'consumers', label: 'Consumers & Offsets', icon: Users },
+  { id: 'acls', label: 'ACLs', icon: Shield },
+  { id: 'schemas', label: 'Schema Registry', icon: FileCode2 },
+  { id: 'connect', label: 'Kafka Connect', icon: Workflow },
+  { id: 'ksqldb', label: 'ksqlDB', icon: Terminal },
+  { id: 'utilities', label: 'Rede & Utilitários', icon: Wrench },
+];
+
+function playStreamBeep() {
+  try {
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.03;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.06);
+  } catch {
+    // Ignora se AudioContext bloqueado
+  }
+}
+
+export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
+  const { kafkaTab, setKafkaTab, statuses } = useAppStore();
+  const status = statuses[broker.id] ?? 'disconnected';
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Cluster & Brokers
+  const [overview, setOverview] = useState<KafkaClusterOverview | null>(null);
+  const [brokers, setBrokers] = useState<KafkaBrokerInfo[]>([]);
+
+  // Tópicos & Mensagens
+  const [topics, setTopics] = useState<KafkaTopicSummary[]>([]);
+  const [selectedTopic, setSelectedTopic] = useState<string>('');
+  const [newTopicName, setNewTopicName] = useState('');
+  const [messages, setMessages] = useState<KafkaMessageRecord[]>([]);
+  const [textFilter, setTextFilter] = useState('');
+  const [streaming, setStreaming] = useState(false);
+  const [soundAlert, setSoundAlert] = useState(false);
+
+  // Produtor
+  const [prodKey, setProdKey] = useState('');
+  const [prodKeyNull, setProdKeyNull] = useState(false);
+  const [prodValue, setProdValue] = useState('{"id":"{{uuid}}","seq":{{counter}},"ts":"{{now}}"}');
+  const [prodBatch, setProdBatch] = useState(1);
+  const [prodTokens, setProdTokens] = useState(true);
+  const [prodFeedback, setProdFeedback] = useState<string | null>(null);
+
+  // Consumers
+  const [consumers, setConsumers] = useState<KafkaConsumerGroupSummary[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState<string>('');
+  const [groupOffsets, setGroupOffsets] = useState<KafkaConsumerOffsetRow[]>([]);
+
+  // ACLs
+  const [acls, setAcls] = useState<KafkaAclEntry[]>([]);
+  const [aclPrincipal, setAclPrincipal] = useState('User:app-service');
+  const [aclResource, setAclResource] = useState('*');
+  const [aclOp, setAclOp] = useState<KafkaAclEntry['operation']>('READ');
+
+  // Schema Registry
+  const [schemas, setSchemas] = useState<SchemaSubjectSummary[]>([]);
+  const [selectedSchema, setSelectedSchema] = useState<SchemaVersionDetail | null>(null);
+
+  // Kafka Connect
+  const [connectors, setConnectors] = useState<KafkaConnectorSummary[]>([]);
+
+  // Rede & Logs
+  const [diagHost, setDiagHost] = useState('localhost');
+  const [diagPort, setDiagPort] = useState(9092);
+  const [diagTls, setDiagTls] = useState(false);
+  const [diagResult, setDiagResult] = useState<NetworkDiagnosticResult | null>(null);
+  const [logs, setLogs] = useState<AppLogEntry[]>([]);
+
+  const loadOverview = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const [ovRes, brRes] = await Promise.all([
+      api.kafka.getClusterOverview(broker.id),
+      api.kafka.listBrokers(broker.id),
+    ]);
+    if (ovRes.ok && ovRes.data) setOverview(ovRes.data);
+    else setError(ovRes.error ?? 'Erro ao carregar overview');
+    if (brRes.ok && brRes.data) setBrokers(brRes.data);
+    setLoading(false);
+  };
+
+  const loadTopics = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const res = await api.kafka.listTopics(broker.id);
+    if (res.ok && res.data) {
+      setTopics(res.data);
+      if (!selectedTopic && res.data.length > 0) setSelectedTopic(res.data[0].name);
+    } else {
+      setError(res.error ?? 'Erro ao listar tópicos');
+    }
+    setLoading(false);
+  };
+
+  const loadConsumers = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const res = await api.kafka.listConsumers(broker.id);
+    if (res.ok && res.data) setConsumers(res.data);
+    else setError(res.error ?? 'Erro ao listar consumers');
+    setLoading(false);
+  };
+
+  const loadAcls = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const res = await api.kafka.listAcls(broker.id);
+    if (res.ok && res.data) setAcls(res.data);
+    else setError(res.error ?? 'Erro ao listar ACLs');
+    setLoading(false);
+  };
+
+  const loadSchemas = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const res = await api.kafka.listSchemas(broker.id);
+    if (res.ok && res.data) setSchemas(res.data);
+    else setError(res.error ?? 'Erro ao listar Schema Registry');
+    setLoading(false);
+  };
+
+  const loadConnectors = async () => {
+    const api = window.messagesmith;
+    if (!api) return;
+    setLoading(true);
+    setError(null);
+    const res = await api.kafka.listConnectors(broker.id);
+    if (res.ok && res.data) setConnectors(res.data);
+    else setError(res.error ?? 'Erro ao listar Kafka Connect');
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    setError(null);
+    if (kafkaTab === 'overview') void loadOverview();
+    else if (kafkaTab === 'topics') void loadTopics();
+    else if (kafkaTab === 'consumers') void loadConsumers();
+    else if (kafkaTab === 'acls') void loadAcls();
+    else if (kafkaTab === 'schemas') void loadSchemas();
+    else if (kafkaTab === 'connect') void loadConnectors();
+    else if (kafkaTab === 'utilities') {
+      void window.messagesmith?.prefs.listLogs().then(setLogs);
+    }
+  }, [broker.id, kafkaTab]);
+
+  useEffect(() => {
+    const unsub = window.messagesmith?.streams.onBatch((batch) => {
+      if (batch.brokerId === broker.id && batch.kind === 'kafka') {
+        if (soundAlert && batch.records.length > 0) playStreamBeep();
+        setMessages((prev) => [...(batch.records as KafkaMessageRecord[]), ...prev].slice(0, 500));
+      }
+    });
+    return () => unsub?.();
+  }, [broker.id, soundAlert]);
+
+  const handleQueryMessages = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    setLoading(true);
+    setError(null);
+    const res = await window.messagesmith.kafka.queryMessages(broker.id, {
+      topic: selectedTopic,
+      mode: 'latest',
+      textFilter: textFilter || undefined,
+      keyDeserializer: 'string',
+      valueDeserializer: 'string',
+      pageSize: 50,
+    });
+    if (res.ok && res.data) setMessages(res.data);
+    else setError(res.error ?? 'Erro ao consultar mensagens');
+    setLoading(false);
+  };
+
+  const handleExportDump = () => {
+    if (messages.length === 0) return;
+    const jsonl = messages.map((m) => JSON.stringify(m)).join('\n');
+    const blob = new Blob([jsonl], { type: 'application/x-ndjson' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedTopic || 'topic'}-dump.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleToggleStream = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    const streamId = `kafka-${broker.id}`;
+    if (streaming) {
+      await window.messagesmith.streams.stop(streamId);
+      setStreaming(false);
+    } else {
+      const res = await window.messagesmith.streams.start({
+        streamId,
+        brokerId: broker.id,
+        kind: 'kafka',
+        target: selectedTopic,
+        filterText: textFilter || undefined,
+      });
+      if (res.ok) setStreaming(true);
+      else setError(res.error ?? 'Falha ao iniciar stream');
+    }
+  };
+
+  const handleProduce = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    setProdFeedback(null);
+    const res = await window.messagesmith.kafka.produceMessages(broker.id, {
+      topic: selectedTopic,
+      key: prodKeyNull ? null : prodKey,
+      value: prodValue,
+      headers: [],
+      keySerializer: 'string',
+      valueSerializer: 'string',
+      batchCount: prodBatch,
+      enableDynamicTokens: prodTokens,
+    });
+    if (res.ok && res.data) {
+      setProdFeedback(`Enviadas ${res.data.sentCount} mensagem(ns) em ${res.data.durationMs}ms.`);
+    } else {
+      setError(res.error ?? 'Falha ao produzir mensagem');
+    }
+  };
+
+  const handleCreateTopic = async () => {
+    if (!newTopicName.trim() || !window.messagesmith) return;
+    const res = await window.messagesmith.kafka.createTopic(broker.id, {
+      name: newTopicName.trim(),
+      partitions: 3,
+      replicationFactor: 1,
+    });
+    if (res.ok) {
+      setNewTopicName('');
+      void loadTopics();
+    } else {
+      setError(res.error ?? 'Erro ao criar tópico');
+    }
+  };
+
+  const handleDeleteTopic = async (name: string) => {
+    if (!window.messagesmith) return;
+    const res = await window.messagesmith.kafka.deleteTopic(broker.id, name);
+    if (res.ok) void loadTopics();
+    else setError(res.error ?? 'Erro ao deletar tópico');
+  };
+
+  const handleSelectGroup = async (groupId: string) => {
+    setSelectedGroup(groupId);
+    const res = await window.messagesmith?.kafka.getConsumerOffsets(broker.id, groupId);
+    if (res?.ok && res.data) setGroupOffsets(res.data);
+  };
+
+  const handleResetOffsets = async (strategy: 'earliest' | 'latest') => {
+    if (!selectedGroup || groupOffsets.length === 0 || !window.messagesmith) return;
+    const topic = groupOffsets[0].topic;
+    const res = await window.messagesmith.kafka.resetConsumerOffsets(broker.id, {
+      groupId: selectedGroup,
+      topic,
+      partitions: [],
+      strategy,
+    });
+    if (res.ok) void handleSelectGroup(selectedGroup);
+    else setError(res.error ?? 'Falha ao resetar offsets');
+  };
+
+  const handleCreateAcl = async () => {
+    if (!window.messagesmith) return;
+    const res = await window.messagesmith.kafka.createAcl(broker.id, {
+      resourceType: 'TOPIC',
+      resourceName: aclResource || '*',
+      patternType: 'LITERAL',
+      principal: aclPrincipal,
+      host: '*',
+      operation: aclOp,
+      permissionType: 'ALLOW',
+    });
+    if (res.ok) void loadAcls();
+    else setError(res.error ?? 'Falha ao criar ACL');
+  };
+
+  const handleInspectSchema = async (subject: string) => {
+    const res = await window.messagesmith?.kafka.getSchemaVersion(broker.id, subject, 'latest');
+    if (res?.ok && res.data) setSelectedSchema(res.data);
+  };
+
+  const handleDiagnose = async () => {
+    const res = await window.messagesmith?.prefs.diagnoseNetwork(diagHost, diagPort, diagTls);
+    if (res) setDiagResult(res);
+  };
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden bg-shell">
+      <nav className="flex items-center gap-1 overflow-x-auto border-b border-line bg-panel/70 px-4 py-2">
+        {KAFKA_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = kafkaTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setKafkaTab(tab.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                active
+                  ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                  : 'text-fg-muted hover:bg-hover hover:text-fg'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="flex-1 overflow-y-auto p-5">
+        <div className="mx-auto max-w-6xl space-y-4">
+          {error && (
+            <div className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-xs text-danger">
+              {error}
+            </div>
+          )}
+
+          {kafkaTab === 'overview' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
+                  <p className="font-mono text-xs text-fg-muted">Status: {status.toUpperCase()}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadOverview()}
+                  disabled={loading}
+                  className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs text-fg hover:bg-hover"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  Atualizar Cluster
+                </button>
+              </div>
+
+              {overview && (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+                  {[
+                    { label: 'Brokers', val: overview.brokerCount },
+                    { label: 'Controller ID', val: overview.controllerId },
+                    { label: 'Tópicos', val: overview.topicCount },
+                    { label: 'Partições', val: overview.partitionCount },
+                    { label: 'Réplicas', val: overview.replicaCount },
+                    { label: 'Under-Replicated', val: overview.underReplicatedPartitions },
+                  ].map((m) => (
+                    <div key={m.label} className="rounded-xl border border-line bg-panel p-3.5">
+                      <div className="text-[11px] text-fg-muted">{m.label}</div>
+                      <div className="mt-1 font-mono text-lg font-semibold text-fg">{m.val}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">Brokers</h3>
+                {brokers.length === 0 ? (
+                  <p className="text-xs text-fg-muted">Conecte-se a um cluster Kafka ativo para listar os brokers.</p>
+                ) : (
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-line text-fg-muted">
+                      <tr>
+                        <th className="py-2">Node ID</th>
+                        <th className="py-2">Host</th>
+                        <th className="py-2">Porta</th>
+                        <th className="py-2">Controller</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line font-mono">
+                      {brokers.map((b) => (
+                        <tr key={b.nodeId}>
+                          <td className="py-2 text-fg">{b.nodeId}</td>
+                          <td className="py-2 text-fg">{b.host}</td>
+                          <td className="py-2 text-fg">{b.port}</td>
+                          <td className="py-2 text-brand">{b.isController ? 'SIM' : '—'}</td>
+                          <td className="py-2 text-ok">{b.status}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'topics' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tópicos</h3>
+                  <button
+                    type="button"
+                    onClick={() => void loadTopics()}
+                    className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+
+                <div className="mb-3 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newTopicName}
+                    onChange={(e) => setNewTopicName(e.target.value)}
+                    placeholder="novo-topico"
+                    className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateTopic()}
+                    className="flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-hover"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="max-h-96 space-y-1 overflow-y-auto">
+                  {topics.map((t) => (
+                    <div
+                      key={t.name}
+                      onClick={() => setSelectedTopic(t.name)}
+                      className={`group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs ${
+                        selectedTopic === t.name
+                          ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                          : 'text-fg hover:bg-hover'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-mono font-medium">{t.name}</div>
+                        <div className="text-[10px] text-fg-muted">
+                          {t.partitionCount}p • RF {t.replicationFactor} • ~{t.messageCountEstimate} msgs
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteTopic(t.name);
+                        }}
+                        className="rounded p-1 text-fg-subtle opacity-0 hover:text-danger group-hover:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 lg:col-span-2">
+                <div className="rounded-xl border border-line bg-panel p-4">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={textFilter}
+                      onChange={(e) => setTextFilter(e.target.value)}
+                      placeholder="Filtrar payload ou key..."
+                      className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleQueryMessages()}
+                      disabled={!selectedTopic || loading}
+                      className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-fg hover:bg-hover disabled:opacity-50"
+                    >
+                      Buscar Últimas 50
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportDump}
+                      disabled={messages.length === 0}
+                      title="Exportar dump JSONL"
+                      className="flex items-center gap-1 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-fg hover:bg-hover disabled:opacity-40"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Dump
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSoundAlert((s) => !s)}
+                      title="Notificação sonora no stream"
+                      className={`rounded-lg border p-1.5 ${
+                        soundAlert ? 'border-brand bg-brand/15 text-brand' : 'border-line bg-elevated text-fg-muted'
+                      }`}
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleStream()}
+                      disabled={!selectedTopic}
+                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                        streaming ? 'bg-danger text-white' : 'bg-ok/20 text-ok hover:bg-ok/30'
+                      }`}
+                    >
+                      {streaming ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                      {streaming ? 'Parar Stream' : 'Live Stream'}
+                    </button>
+                  </div>
+
+                  <div className="max-h-72 space-y-2 overflow-y-auto">
+                    {messages.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-fg-muted">
+                        Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Stream".
+                      </p>
+                    ) : (
+                      messages.map((m) => (
+                        <div key={m.id} className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
+                          <div className="flex items-center justify-between text-fg-muted">
+                            <span>
+                              p{m.partition} • offset {m.offset} • key: {m.key === null ? '<null>' : m.key || '""'}
+                            </span>
+                            <span>{new Date(m.timestamp).toLocaleTimeString()}</span>
+                          </div>
+                          <PayloadViewer value={m.value} />
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-line bg-panel p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                      Produzir Mensagem {selectedTopic ? `→ ${selectedTopic}` : ''}
+                    </h3>
+                    <div className="flex items-center gap-3 text-xs">
+                      <label className="flex items-center gap-1.5 text-fg-muted">
+                        <input
+                          type="checkbox"
+                          checked={prodTokens}
+                          onChange={(e) => setProdTokens(e.target.checked)}
+                        />
+                        Tokens dinâmicos
+                      </label>
+                      <label className="flex items-center gap-1.5 text-fg-muted">
+                        Lote:
+                        <input
+                          type="number"
+                          min={1}
+                          max={500000}
+                          value={prodBatch}
+                          onChange={(e) => setProdBatch(Number(e.target.value))}
+                          className="w-20 rounded border border-line bg-shell px-2 py-0.5 font-mono text-fg"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={prodKey}
+                        disabled={prodKeyNull}
+                        onChange={(e) => setProdKey(e.target.value)}
+                        placeholder="Key (opcional)"
+                        className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg disabled:opacity-40"
+                      />
+                      <label className="flex items-center gap-1.5 text-fg-muted">
+                        <input
+                          type="checkbox"
+                          checked={prodKeyNull}
+                          onChange={(e) => setProdKeyNull(e.target.checked)}
+                        />
+                        Key = null real
+                      </label>
+                    </div>
+
+                    <textarea
+                      rows={3}
+                      value={prodValue}
+                      onChange={(e) => setProdValue(e.target.value)}
+                      className="w-full rounded-lg border border-line bg-shell p-2.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                    />
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-ok">{prodFeedback}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleProduce()}
+                        disabled={!selectedTopic}
+                        className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-4 py-1.5 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Enviar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'consumers' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Consumer Groups</h3>
+                  <button
+                    type="button"
+                    onClick={() => void loadConsumers()}
+                    className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {consumers.map((g) => (
+                    <div
+                      key={g.groupId}
+                      onClick={() => void handleSelectGroup(g.groupId)}
+                      className={`cursor-pointer rounded-lg border p-2.5 text-xs ${
+                        selectedGroup === g.groupId
+                          ? 'border-brand/50 bg-elevated'
+                          : 'border-line bg-shell hover:bg-hover'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-semibold text-fg">{g.groupId}</span>
+                        <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[10px] text-warn">
+                          Lag: {g.totalLag}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-fg-muted">
+                        {g.state} • {g.memberCount} membro(s)
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Offsets {selectedGroup ? `— ${selectedGroup}` : ''}
+                  </h3>
+                  {selectedGroup && (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleResetOffsets('earliest')}
+                        className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-[11px] text-fg hover:bg-hover"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Earliest
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleResetOffsets('latest')}
+                        className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-[11px] text-fg hover:bg-hover"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Latest
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <table className="w-full text-left font-mono text-xs">
+                  <thead className="border-b border-line text-fg-muted">
+                    <tr>
+                      <th className="py-1.5">Tópico</th>
+                      <th className="py-1.5">Part</th>
+                      <th className="py-1.5">Current</th>
+                      <th className="py-1.5">LEO</th>
+                      <th className="py-1.5">Lag</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {groupOffsets.map((r) => (
+                      <tr key={`${r.topic}-${r.partition}`}>
+                        <td className="py-1.5">{r.topic}</td>
+                        <td className="py-1.5">{r.partition}</td>
+                        <td className="py-1.5">{r.currentOffset}</td>
+                        <td className="py-1.5">{r.logEndOffset}</td>
+                        <td className="py-1.5 text-warn">{r.lag}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'acls' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-4 text-xs">
+                <input
+                  type="text"
+                  value={aclPrincipal}
+                  onChange={(e) => setAclPrincipal(e.target.value)}
+                  placeholder="User:app"
+                  className="rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                />
+                <input
+                  type="text"
+                  value={aclResource}
+                  onChange={(e) => setAclResource(e.target.value)}
+                  placeholder="Nome do tópico ou *"
+                  className="rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                />
+                <select
+                  value={aclOp}
+                  onChange={(e) => setAclOp(e.target.value as KafkaAclEntry['operation'])}
+                  className="rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                >
+                  <option value="READ">READ (Consumer)</option>
+                  <option value="WRITE">WRITE (Producer)</option>
+                  <option value="ALL">ALL</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleCreateAcl()}
+                  className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                >
+                  + Criar ACL
+                </button>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <table className="w-full text-left font-mono text-xs">
+                  <thead className="border-b border-line text-fg-muted">
+                    <tr>
+                      <th className="py-2">Principal</th>
+                      <th className="py-2">Recurso</th>
+                      <th className="py-2">Operação</th>
+                      <th className="py-2">Permissão</th>
+                      <th className="py-2">Host</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {acls.map((a, idx) => (
+                      <tr key={`${a.principal}-${a.resourceName}-${idx}`}>
+                        <td className="py-2">{a.principal}</td>
+                        <td className="py-2">
+                          {a.resourceType}:{a.resourceName}
+                        </td>
+                        <td className="py-2 text-brand">{a.operation}</td>
+                        <td className="py-2 text-ok">{a.permissionType}</td>
+                        <td className="py-2">{a.host}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'schemas' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Subjects</h3>
+                  <button
+                    type="button"
+                    onClick={() => void loadSchemas()}
+                    className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {schemas.map((s) => (
+                    <div
+                      key={s.subject}
+                      onClick={() => void handleInspectSchema(s.subject)}
+                      className="cursor-pointer rounded-lg border border-line bg-shell p-2.5 text-xs hover:bg-hover"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-semibold text-fg">{s.subject}</span>
+                        <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[10px] text-info">
+                          {s.schemaType} v{s.latestVersion}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-fg-muted">Compatibilidade: {s.compatibility}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Definição do Schema
+                </h3>
+                {selectedSchema ? (
+                  <PayloadViewer value={selectedSchema.schema} />
+                ) : (
+                  <p className="text-xs text-fg-muted">Selecione um subject para visualizar a última versão.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'connect' && (
+            <div className="rounded-xl border border-line bg-panel p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Conectores</h3>
+                <button
+                  type="button"
+                  onClick={() => void loadConnectors()}
+                  className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+              <table className="w-full text-left font-mono text-xs">
+                <thead className="border-b border-line text-fg-muted">
+                  <tr>
+                    <th className="py-2">Nome</th>
+                    <th className="py-2">Tipo</th>
+                    <th className="py-2">Classe</th>
+                    <th className="py-2">Estado</th>
+                    <th className="py-2">Tasks</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {connectors.map((c) => (
+                    <tr key={`${c.clusterId}-${c.name}`}>
+                      <td className="py-2 font-semibold">{c.name}</td>
+                      <td className="py-2">{c.type}</td>
+                      <td className="py-2 text-fg-muted">{c.connectorClass}</td>
+                      <td className={`py-2 ${c.state === 'RUNNING' ? 'text-ok' : 'text-danger'}`}>{c.state}</td>
+                      <td className="py-2">
+                        {c.tasksRunning}/{c.tasksTotal}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {kafkaTab === 'utilities' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  <Activity className="h-3.5 w-3.5 text-brand" /> Diagnóstico de Rede (host:port)
+                </h3>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <input
+                    type="text"
+                    value={diagHost}
+                    onChange={(e) => setDiagHost(e.target.value)}
+                    className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                  />
+                  <input
+                    type="number"
+                    value={diagPort}
+                    onChange={(e) => setDiagPort(Number(e.target.value))}
+                    className="w-24 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                  />
+                  <label className="flex items-center gap-1.5 text-fg-muted">
+                    <input type="checkbox" checked={diagTls} onChange={(e) => setDiagTls(e.target.checked)} />
+                    TLS
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void handleDiagnose()}
+                    className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                  >
+                    Testar
+                  </button>
+                </div>
+                {diagResult && (
+                  <pre className="mt-3 rounded-lg border border-line bg-shell p-3 font-mono text-[11px] text-fg selectable">
+                    {JSON.stringify(diagResult, null, 2)}
+                  </pre>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Health & Event Log Local
+                </h3>
+                <div className="max-h-64 space-y-1.5 overflow-y-auto font-mono text-[11px]">
+                  {logs.map((l) => (
+                    <div key={l.id} className="rounded border border-line bg-shell px-2.5 py-1.5">
+                      <span className="text-fg-muted">[{l.timestamp.slice(11, 19)}] </span>
+                      <span className={l.level === 'error' ? 'text-danger' : 'text-ok'}>{l.level.toUpperCase()}</span>
+                      <span className="text-fg"> — {l.message}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'ksqldb' && (
+            <div className="rounded-xl border border-line bg-panel p-6">
+              <h3 className="text-sm font-semibold text-fg">ksqlDB Editor</h3>
+              <p className="mt-2 text-xs text-fg-muted">
+                Contrato IPC <code className="font-mono text-fg">KAFKA_KSQL_EXECUTE</code> pronto em{' '}
+                <code className="font-mono text-fg">shared/ipc.ts</code> para acoplamento na fase v2.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

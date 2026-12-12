@@ -1,0 +1,543 @@
+import { useEffect, useState } from 'react';
+import {
+  Inbox,
+  RefreshCw,
+  Eye,
+  GitBranch,
+  Activity,
+  Play,
+  Square,
+  ShieldAlert,
+  Send,
+} from 'lucide-react';
+import { useAppStore, type RabbitTab } from '@/store/useAppStore';
+import { PayloadViewer } from '@/components/common/PayloadViewer';
+import { TopologyGraphSvg } from '@/components/rabbitmq/TopologyGraphSvg';
+import type {
+  BrokerProfile,
+  RabbitDlqGroup,
+  RabbitDrainForecast,
+  RabbitHealthFinding,
+  RabbitMessageRecord,
+  RabbitQueueSummary,
+  RabbitReplayResult,
+  RabbitTopologyGraph,
+} from '@shared/types';
+
+const RABBIT_TABS: Array<{ id: RabbitTab; label: string; icon: typeof Inbox }> = [
+  { id: 'queues', label: 'Filas & Streams (Safe Peek)', icon: Inbox },
+  { id: 'dlq', label: 'Busca & DLQ Replay', icon: RefreshCw },
+  { id: 'livespy', label: 'Live Spy', icon: Eye },
+  { id: 'topology', label: 'Topologia & Bindings', icon: GitBranch },
+  { id: 'health', label: 'Health & Drain Forecast', icon: Activity },
+];
+
+export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
+  const { rabbitTab, setRabbitTab } = useAppStore();
+  const defaultVhost = broker.config.kind === 'rabbitmq' ? broker.config.vhost : '/';
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [queues, setQueues] = useState<RabbitQueueSummary[]>([]);
+  const [selectedQueue, setSelectedQueue] = useState('');
+  const [peekMessages, setPeekMessages] = useState<RabbitMessageRecord[]>([]);
+  const [filterText, setFilterText] = useState('');
+
+  // Live Spy
+  const [spyActive, setSpyActive] = useState(false);
+  const [spyFilter, setSpyFilter] = useState('');
+  const [spyMessages, setSpyMessages] = useState<RabbitMessageRecord[]>([]);
+
+  // DLQ & Replay
+  const [dlqGroups, setDlqGroups] = useState<RabbitDlqGroup[]>([]);
+  const [targetExchange, setTargetExchange] = useState('');
+  const [targetRoutingKey, setTargetRoutingKey] = useState('');
+  const [throttleRate, setThrottleRate] = useState(20);
+  const [dryRun, setDryRun] = useState(true);
+  const [stripDeath, setStripDeath] = useState(true);
+  const [replayResult, setReplayResult] = useState<RabbitReplayResult | null>(null);
+
+  // Topologia & Health
+  const [topology, setTopology] = useState<RabbitTopologyGraph | null>(null);
+  const [findings, setFindings] = useState<RabbitHealthFinding[]>([]);
+  const [forecasts, setForecasts] = useState<RabbitDrainForecast[]>([]);
+
+  const loadQueues = async () => {
+    if (!window.messagesmith) return;
+    setLoading(true);
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.listQueues(broker.id, defaultVhost);
+    if (res.ok && res.data) {
+      setQueues(res.data);
+      if (!selectedQueue && res.data.length > 0) setSelectedQueue(res.data[0].name);
+    } else {
+      setError(res.error ?? 'Falha ao listar filas');
+    }
+    setLoading(false);
+  };
+
+  const handleSafePeek = async () => {
+    if (!selectedQueue || !window.messagesmith) return;
+    setLoading(true);
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.safePeek(broker.id, {
+      vhost: defaultVhost,
+      queue: selectedQueue,
+      count: 50,
+      requeueMode: 'ack_requeue_true',
+      filter: filterText ? { text: filterText } : undefined,
+    });
+    if (res.ok && res.data) setPeekMessages(res.data);
+    else setError(res.error ?? 'Falha no Safe Peek');
+    setLoading(false);
+  };
+
+  const handleToggleLiveSpy = async () => {
+    if (!selectedQueue || !window.messagesmith) return;
+    const streamId = `rabbit-spy-${broker.id}`;
+    if (spyActive) {
+      await window.messagesmith.streams.stop(streamId);
+      setSpyActive(false);
+    } else {
+      const res = await window.messagesmith.streams.start({
+        streamId,
+        brokerId: broker.id,
+        kind: 'rabbitmq',
+        target: selectedQueue,
+        filterText: spyFilter || undefined,
+      });
+      if (res.ok) setSpyActive(true);
+      else setError(res.error ?? 'Falha ao iniciar Live Spy');
+    }
+  };
+
+  const handleLoadDlqGroups = async () => {
+    if (!selectedQueue || !window.messagesmith) return;
+    setLoading(true);
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.getDlqGroups(broker.id, defaultVhost, selectedQueue);
+    if (res.ok && res.data) setDlqGroups(res.data);
+    else setError(res.error ?? 'Falha ao agrupar DLQ');
+    setLoading(false);
+  };
+
+  const handleReplayGroup = async (messageIds: string[]) => {
+    if (!selectedQueue || !window.messagesmith) return;
+    setLoading(true);
+    setReplayResult(null);
+    const res = await window.messagesmith.rabbitmq.replayMessages(broker.id, {
+      sourceVhost: defaultVhost,
+      sourceQueue: selectedQueue,
+      targetExchange,
+      targetRoutingKey,
+      messageIds,
+      throttleRatePerSec: throttleRate,
+      dryRun,
+      stripDeathHeaders: stripDeath,
+    });
+    if (res.ok && res.data) setReplayResult(res.data);
+    else setError(res.error ?? 'Falha no Replay');
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    const unsub = window.messagesmith?.streams.onBatch((batch) => {
+      if (batch.brokerId === broker.id && batch.kind === 'rabbitmq') {
+        setSpyMessages((prev) => [...(batch.records as RabbitMessageRecord[]), ...prev].slice(0, 300));
+      }
+    });
+    return () => unsub?.();
+  }, [broker.id]);
+
+  useEffect(() => {
+    setError(null);
+    if (rabbitTab === 'queues' || rabbitTab === 'dlq' || rabbitTab === 'livespy') {
+      void loadQueues();
+    } else if (rabbitTab === 'topology') {
+      void window.messagesmith?.rabbitmq.getTopology(broker.id, defaultVhost).then((r) => {
+        if (r.ok && r.data) setTopology(r.data);
+        else if (!r.ok) setError(r.error ?? 'Erro ao carregar topologia');
+      });
+    } else if (rabbitTab === 'health') {
+      void Promise.all([
+        window.messagesmith?.rabbitmq.getHealthReport(broker.id, defaultVhost),
+        window.messagesmith?.rabbitmq.getDrainForecast(broker.id, defaultVhost),
+      ]).then(([h, f]) => {
+        if (h?.ok && h.data) setFindings(h.data);
+        if (f?.ok && f.data) setForecasts(f.data);
+      });
+    }
+  }, [broker.id, rabbitTab]);
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden bg-shell">
+      <nav className="flex items-center gap-1 overflow-x-auto border-b border-line bg-panel/70 px-4 py-2">
+        {RABBIT_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = rabbitTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setRabbitTab(tab.id)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                active
+                  ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                  : 'text-fg-muted hover:bg-hover hover:text-fg'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="flex-1 overflow-y-auto p-5">
+        <div className="mx-auto max-w-6xl space-y-4">
+          {error && (
+            <div className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-xs text-danger">
+              {error}
+            </div>
+          )}
+
+          {rabbitTab === 'queues' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Filas ({defaultVhost})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => void loadQueues()}
+                    className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+
+                <div className="max-h-96 space-y-1 overflow-y-auto">
+                  {queues.map((q) => (
+                    <div
+                      key={q.name}
+                      onClick={() => setSelectedQueue(q.name)}
+                      className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs ${
+                        selectedQueue === q.name
+                          ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                          : 'text-fg hover:bg-hover'
+                      }`}
+                    >
+                      <div className="truncate font-mono font-medium">{q.name}</div>
+                      <div className="mt-0.5 text-[10px] text-fg-muted">
+                        Ready: {q.messagesReady} • Unacked: {q.messagesUnacked} • Consumers: {q.consumers}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4 lg:col-span-2">
+                <div className="mb-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={filterText}
+                    onChange={(e) => setFilterText(e.target.value)}
+                    placeholder="Filtrar payload, routing key ou headers..."
+                    className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleSafePeek()}
+                    disabled={!selectedQueue || loading}
+                    className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
+                  >
+                    <Play className="h-3 w-3" /> Safe Peek (Requeue)
+                  </button>
+                </div>
+
+                <div className="max-h-96 space-y-2 overflow-y-auto">
+                  {peekMessages.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-fg-muted">
+                      Selecione uma fila e clique em "Safe Peek (Requeue)" para inspecionar sem perder mensagens.
+                    </p>
+                  ) : (
+                    peekMessages.map((m) => (
+                      <div key={m.id} className="rounded-lg border border-line bg-shell p-3 font-mono text-[11px]">
+                        <div className="flex items-center justify-between text-fg-muted">
+                          <span>
+                            exchange: {m.exchange || '(default)'} • rk: {m.routingKey}
+                          </span>
+                          <span>{m.sizeBytes} bytes</span>
+                        </div>
+                        <PayloadViewer value={m.payload} />
+                        {m.deaths && m.deaths.length > 0 && (
+                          <div className="mt-2 rounded bg-danger/10 px-2 py-1 text-[10px] text-danger">
+                            x-death: {m.deaths.map((d) => `${d.reason} (${d.count}x em ${d.queue})`).join(' | ')}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {rabbitTab === 'dlq' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-4 text-xs">
+                <select
+                  value={selectedQueue}
+                  onChange={(e) => setSelectedQueue(e.target.value)}
+                  className="rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                >
+                  {queues.map((q) => (
+                    <option key={q.name} value={q.name}>
+                      {q.name} ({q.messagesTotal})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void handleLoadDlqGroups()}
+                  className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                >
+                  Agrupar Dead-Letters
+                </button>
+                <input
+                  type="text"
+                  value={targetExchange}
+                  onChange={(e) => setTargetExchange(e.target.value)}
+                  placeholder="Target Exchange (vazio = default)"
+                  className="rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                />
+                <input
+                  type="text"
+                  value={targetRoutingKey}
+                  onChange={(e) => setTargetRoutingKey(e.target.value)}
+                  placeholder="Target Routing Key"
+                  className="rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                />
+                <label className="flex items-center gap-1 text-fg-muted">
+                  Rate/s:
+                  <input
+                    type="number"
+                    value={throttleRate}
+                    onChange={(e) => setThrottleRate(Number(e.target.value))}
+                    className="w-16 rounded border border-line bg-shell px-2 py-1 font-mono text-fg"
+                  />
+                </label>
+                <label className="flex items-center gap-1 text-fg-muted">
+                  <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} />
+                  Dry Run
+                </label>
+                <label className="flex items-center gap-1 text-fg-muted">
+                  <input type="checkbox" checked={stripDeath} onChange={(e) => setStripDeath(e.target.checked)} />
+                  Limpar x-death
+                </label>
+              </div>
+
+              {replayResult && (
+                <div className="rounded-lg border border-ok/40 bg-ok/10 px-4 py-2.5 text-xs text-ok">
+                  {replayResult.dryRun ? '[DRY RUN] ' : ''}
+                  Tentadas: {replayResult.attempted} • Publicadas: {replayResult.published} • Falhas:{' '}
+                  {replayResult.failed} ({replayResult.durationMs}ms)
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {dlqGroups.map((g) => (
+                  <div
+                    key={g.groupKey}
+                    className="flex items-center justify-between rounded-xl border border-line bg-panel p-4 text-xs"
+                  >
+                    <div>
+                      <div className="font-mono font-semibold text-fg">
+                        {g.reason} • origem: {g.originQueue} • rk: {g.routingKey}
+                      </div>
+                      <div className="mt-1 text-fg-muted">
+                        {g.messageCount} mensagem(ns) • {g.totalDeaths} death(s) acumulado(s)
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleReplayGroup(g.sampleMessageIds)}
+                      className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {dryRun ? 'Simular Replay' : 'Reenviar Lote'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rabbitTab === 'livespy' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-4 text-xs">
+                <select
+                  value={selectedQueue}
+                  onChange={(e) => setSelectedQueue(e.target.value)}
+                  className="rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                >
+                  {queues.map((q) => (
+                    <option key={q.name} value={q.name}>
+                      {q.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={spyFilter}
+                  onChange={(e) => setSpyFilter(e.target.value)}
+                  placeholder="Filtro Live Spy..."
+                  className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 text-fg"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSpyMessages([])}
+                  className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-fg hover:bg-hover"
+                >
+                  Limpar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleLiveSpy()}
+                  disabled={!selectedQueue}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold ${
+                    spyActive ? 'bg-danger text-white' : 'bg-ok/20 text-ok hover:bg-ok/30'
+                  }`}
+                >
+                  {spyActive ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  {spyActive ? 'Parar Live Spy' : 'Iniciar Live Spy'}
+                </button>
+              </div>
+
+              <div className="max-h-96 space-y-2 overflow-y-auto rounded-xl border border-line bg-panel p-4">
+                {spyMessages.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-fg-muted">
+                    Inicie o Live Spy para acompanhar mensagens sem removê-las ou reordená-las na fila.
+                  </p>
+                ) : (
+                  spyMessages.map((m) => (
+                    <div key={m.id} className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
+                      <div className="flex justify-between text-fg-muted">
+                        <span>rk: {m.routingKey}</span>
+                        <span>{m.sizeBytes} bytes</span>
+                      </div>
+                      <PayloadViewer value={m.payload} />
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {rabbitTab === 'topology' && (
+            <div className="rounded-xl border border-line bg-panel p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                Grafo Visual &amp; Bindings ({defaultVhost})
+              </h3>
+              {!topology ? (
+                <p className="text-xs text-fg-muted">Carregando topologia...</p>
+              ) : (
+                <>
+                  <TopologyGraphSvg topology={topology} />
+                  <table className="w-full text-left font-mono text-xs">
+                    <thead className="border-b border-line text-fg-muted">
+                      <tr>
+                        <th className="py-2">Exchange Origem</th>
+                        <th className="py-2">Routing Key</th>
+                        <th className="py-2">Destino</th>
+                        <th className="py-2">Tipo</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {topology.bindings.map((b, i) => (
+                        <tr key={`${b.source}-${b.destination}-${i}`}>
+                          <td className="py-2 text-brand">{b.source}</td>
+                          <td className="py-2 text-fg-muted">{b.routingKey || '(empty)'}</td>
+                          <td className="py-2 text-fg">{b.destination}</td>
+                          <td className="py-2 text-info">{b.destinationType}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+            </div>
+          )}
+
+          {rabbitTab === 'health' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  <ShieldAlert className="h-3.5 w-3.5 text-warn" /> Health Report
+                </h3>
+                <div className="space-y-2">
+                  {findings.length === 0 ? (
+                    <p className="text-xs text-ok">Nenhum alerta crítico ou de backlog detectado.</p>
+                  ) : (
+                    findings.map((f) => (
+                      <div key={f.id} className="rounded-lg border border-line bg-shell p-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-fg">{f.title}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${
+                              f.severity === 'critical'
+                                ? 'bg-danger/15 text-danger'
+                                : f.severity === 'warning'
+                                  ? 'bg-warn/15 text-warn'
+                                  : 'bg-info/15 text-info'
+                            }`}
+                          >
+                            {f.severity}
+                          </span>
+                        </div>
+                        <div className="mt-1 font-mono text-[11px] text-fg-muted">{f.targetName}</div>
+                        <p className="mt-1 text-fg-muted">{f.detail}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Drain Forecast (Previsão de Escoamento)
+                </h3>
+                <table className="w-full text-left font-mono text-xs">
+                  <thead className="border-b border-line text-fg-muted">
+                    <tr>
+                      <th className="py-1.5">Fila</th>
+                      <th className="py-1.5">Ready</th>
+                      <th className="py-1.5">Net/s</th>
+                      <th className="py-1.5">Status / ETA</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {forecasts.map((f) => (
+                      <tr key={f.queue}>
+                        <td className="py-1.5">{f.queue}</td>
+                        <td className="py-1.5">{f.messagesReady}</td>
+                        <td className="py-1.5">{f.netDrainRatePerSec.toFixed(1)}</td>
+                        <td className="py-1.5">
+                          {f.status === 'draining' && f.estimatedSecondsToDrain !== null
+                            ? `~${f.estimatedSecondsToDrain}s`
+                            : f.status}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

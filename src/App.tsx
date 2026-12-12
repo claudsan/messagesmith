@@ -1,0 +1,76 @@
+import { useEffect } from 'react';
+import { TitleBar } from '@/components/layout/TitleBar';
+import { BrokerSidebar } from '@/components/layout/BrokerSidebar';
+import { KafkaWorkspace } from '@/components/kafka/KafkaWorkspace';
+import { RabbitWorkspace } from '@/components/rabbitmq/RabbitWorkspace';
+import { NewConnectionModal } from '@/components/modals/NewConnectionModal';
+import { useAppStore } from '@/store/useAppStore';
+import logoDark from '@/assets/brand/logo.png';
+import logoLight from '@/assets/brand/logo-white.png';
+
+export function App() {
+  const {
+    theme,
+    activeModule,
+    brokers,
+    activeBrokerId,
+    loadBrokers,
+    setBrokerStatus,
+    setNewConnectionOpen,
+  } = useAppStore();
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    void loadBrokers();
+    const unsub = window.messagesmith?.brokers.onStatusChange((ev) => {
+      setBrokerStatus(ev.brokerId, ev.status);
+    });
+    return () => unsub?.();
+  }, [loadBrokers, setBrokerStatus]);
+
+  const activeBroker = brokers.find((b) => b.id === activeBrokerId && b.kind === activeModule);
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-shell text-fg">
+      <TitleBar />
+
+      <div className="flex flex-1 overflow-hidden">
+        <BrokerSidebar />
+
+        {activeBroker ? (
+          activeModule === 'kafka' ? (
+            <KafkaWorkspace broker={activeBroker} />
+          ) : (
+            <RabbitWorkspace broker={activeBroker} />
+          )
+        ) : (
+          <main className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+            <img
+              src={theme === 'dark' ? logoDark : logoLight}
+              alt="MessageSmith"
+              className="mb-4 h-24 w-auto object-contain"
+            />
+            <h2 className="text-base font-semibold text-fg">
+              Nenhum broker {activeModule === 'kafka' ? 'Kafka' : 'RabbitMQ'} selecionado
+            </h2>
+            <p className="mt-1 max-w-md text-xs text-fg-muted">
+              Adicione ou selecione um perfil na barra lateral para iniciar a inspeção local-first.
+            </p>
+            <button
+              type="button"
+              onClick={() => setNewConnectionOpen(true)}
+              className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95"
+            >
+              + Nova Conexão
+            </button>
+          </main>
+        )}
+      </div>
+
+      <NewConnectionModal />
+    </div>
+  );
+}
