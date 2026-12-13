@@ -107,7 +107,7 @@ export function SchemaRegistryTab({
   return (
     <div className="space-y-4">
       {/* Registrar novo schema */}
-      <div className="rounded-xl border border-line bg-panel p-4 text-xs">
+      <div className="border border-line bg-panel p-4 text-xs">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <input
             type="text"
@@ -147,7 +147,7 @@ export function SchemaRegistryTab({
 
       {/* Lista e detalhe */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-line bg-panel p-4">
+        <div className="border border-line bg-panel p-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Subjects</h3>
             <button
@@ -210,7 +210,7 @@ export function SchemaRegistryTab({
           </div>
         </div>
 
-        <div className="rounded-xl border border-line bg-panel p-4">
+        <div className="border border-line bg-panel p-4">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Definição {selected ? `— ${selected.subject} (v${selected.version}, id #${selected.id})` : ''}
           </h3>

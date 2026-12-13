@@ -77,7 +77,7 @@ export function KafkaConnectTab({
   return (
     <div className="space-y-4">
       {/* Criar / Editar conector */}
-      <div className="rounded-xl border border-line bg-panel p-4 text-xs">
+      <div className="border border-line bg-panel p-4 text-xs">
         <div className="mb-2 flex items-center gap-2">
           <input
             type="text"
@@ -103,7 +103,7 @@ export function KafkaConnectTab({
       </div>
 
       {/* Tabela de conectores */}
-      <div className="rounded-xl border border-line bg-panel p-4">
+      <div className="border border-line bg-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Conectores</h3>
           <button

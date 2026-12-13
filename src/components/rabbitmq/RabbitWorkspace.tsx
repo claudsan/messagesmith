@@ -344,10 +344,10 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
         })}
       </nav>
 
-      <div className={`flex-1 ${rabbitTab === 'queues' && status === 'connected' ? 'overflow-hidden' : 'overflow-y-auto p-4'}`}>
+      <div className={`flex-1 ${rabbitTab === 'queues' && status === 'connected' ? 'overflow-hidden' : 'overflow-y-auto p-2'}`}>
         <div className={rabbitTab === 'queues' && status === 'connected' ? 'flex h-full w-full flex-col' : 'w-full space-y-4'}>
           {status !== 'connected' ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
+            <div className="flex flex-col items-center justify-center border border-line bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
               <p className="mt-1 font-mono text-xs text-fg-muted">
                 Status: {status.toUpperCase()} — {t('rabbitmq.connectPrompt')}
@@ -615,7 +615,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {rabbitTab === 'dlq' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-4 text-xs">
+              <div className="flex flex-wrap items-center gap-3 border border-line bg-panel p-4 text-xs">
                 <select
                   value={selectedQueue}
                   onChange={(e) => setSelectedQueue(e.target.value)}
@@ -679,7 +679,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 {dlqGroups.map((g) => (
                   <div
                     key={g.groupKey}
-                    className="flex items-center justify-between rounded-xl border border-line bg-panel p-4 text-xs"
+                    className="flex items-center justify-between border border-line bg-panel p-4 text-xs"
                   >
                     <div>
                       <div className="font-mono font-semibold text-fg">
@@ -705,7 +705,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {rabbitTab === 'livespy' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-4 text-xs">
+              <div className="flex flex-wrap items-center gap-2 border border-line bg-panel p-4 text-xs">
                 <select
                   value={selectedQueue}
                   onChange={(e) => setSelectedQueue(e.target.value)}
@@ -744,7 +744,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </button>
               </div>
 
-              <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
+              <div className="space-y-3 border border-line bg-panel p-4">
                 <VirtualMessageTable
                   rows={spyMessages}
                   getKey={(m) => m.id}
@@ -785,7 +785,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {rabbitTab === 'topology' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-panel p-4 text-xs xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 border border-line bg-panel p-4 text-xs xl:grid-cols-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
@@ -847,7 +847,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-4">
+              <div className="border border-line bg-panel p-4">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Grafo Visual &amp; Bindings ({defaultVhost})
                 </h3>
@@ -884,7 +884,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {rabbitTab === 'health' && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-line bg-panel p-4">
+              <div className="border border-line bg-panel p-4">
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   <ShieldAlert className="h-3.5 w-3.5 text-warn" /> Health Report
                 </h3>
@@ -916,7 +916,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-4">
+              <div className="border border-line bg-panel p-4">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Drain Forecast (Previsão de Escoamento)
                 </h3>
