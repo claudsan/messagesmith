@@ -36,8 +36,8 @@ export function KsqlDbTab({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="border border-line bg-panel p-4 text-xs">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-panel">
+      <div className="border-b border-line p-3 text-xs">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {QUICK_STATEMENTS.map((q) => (
@@ -81,7 +81,7 @@ export function KsqlDbTab({
       </div>
 
       {result && (
-        <div className="border border-line bg-panel p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {viewMode === 'json' ? (
             <pre className="max-h-96 overflow-auto font-mono text-[11px] text-fg selectable">
               {JSON.stringify(result.rows, null, 2)}

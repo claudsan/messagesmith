@@ -550,10 +550,10 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
         })}
       </nav>
 
-      <div className={`flex-1 ${kafkaTab === 'topics' && status === 'connected' ? 'overflow-hidden' : 'overflow-y-auto p-2'}`}>
-        <div className={kafkaTab === 'topics' && status === 'connected' ? 'flex h-full w-full flex-col' : 'w-full space-y-4'}>
+      <div className="flex-1 overflow-hidden">
+        <div className="flex h-full w-full flex-col">
           {status !== 'connected' && kafkaTab !== 'utilities' ? (
-            <div className="flex flex-col items-center justify-center border border-line bg-panel p-10 text-center">
+            <div className="flex h-full flex-col items-center justify-center bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
               <p className="mt-1 font-mono text-xs text-fg-muted">
                 Status: {status.toUpperCase()} — {t('kafka.connectPrompt')}
@@ -576,8 +576,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'overview' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="flex h-full flex-col overflow-y-auto bg-panel">
+              <div className="flex items-center justify-between border-b border-line p-3">
                 <div>
                   <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
                   <p className="font-mono text-xs text-fg-muted">
@@ -644,7 +644,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </>
               )}
 
-              <div className="border border-line bg-panel p-4">
+              <div className="flex-1 bg-panel p-3">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   MessageSmith Cluster Configuration
                 </h3>
@@ -668,8 +668,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'brokers' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="flex h-full flex-col overflow-y-auto bg-panel">
+              <div className="flex items-center justify-between border-b border-line p-3">
                 <h2 className="text-sm font-semibold text-fg">Brokers Overview — {broker.name}</h2>
                 <button
                   type="button"
@@ -700,7 +700,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               )}
 
-              <div className="border border-line bg-panel p-4">
+              <div className="flex-1 bg-panel p-3">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Lista de Brokers (clique em uma linha para inspecionar Log Dirs e Settings)
                 </h3>
@@ -1308,8 +1308,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'consumers' && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="border border-line bg-panel p-4">
+            <div className="grid h-full flex-1 grid-cols-1 divide-y divide-line overflow-hidden bg-panel lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+              <div className="flex min-h-0 flex-col overflow-hidden p-3">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Consumer Groups</h3>
                   <button
@@ -1358,7 +1358,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="border border-line bg-panel p-4">
+              <div className="flex-1 bg-panel p-3">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     Offsets {selectedGroup ? `— ${selectedGroup}` : ''}
@@ -1423,8 +1423,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'acls' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 border border-line bg-panel p-4 text-xs">
+            <div className="flex h-full w-full flex-col overflow-hidden bg-panel">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line p-3 text-xs">
                 <input
                   type="text"
                   value={aclPrincipal}
@@ -1457,7 +1457,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </button>
               </div>
 
-              <div className="border border-line bg-panel p-4">
+              <div className="flex-1 bg-panel p-3">
                 <table className="w-full text-left font-mono text-xs">
                   <thead className="border-b border-line text-fg-muted">
                     <tr>
@@ -1505,8 +1505,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'utilities' && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="border border-line bg-panel p-4">
+            <div className="grid h-full flex-1 grid-cols-1 divide-y divide-line overflow-hidden bg-panel lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+              <div className="min-h-0 overflow-y-auto p-3">
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   <Activity className="h-3.5 w-3.5 text-brand" /> Diagnóstico de Rede (host:port)
                 </h3>
@@ -1619,7 +1619,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="border border-line bg-panel p-4">
+              <div className="flex-1 bg-panel p-3">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Health & Event Log Local
                 </h3>

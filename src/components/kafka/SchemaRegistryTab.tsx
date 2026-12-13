@@ -105,10 +105,10 @@ export function SchemaRegistryTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-panel">
       {/* Registrar novo schema */}
-      <div className="border border-line bg-panel p-4 text-xs">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="border-b border-line p-3 text-xs">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={newSubject}
@@ -138,16 +138,16 @@ export function SchemaRegistryTab({
           </button>
         </div>
         <textarea
-          rows={4}
+          rows={3}
           value={newSchemaBody}
           onChange={(e) => setNewSchemaBody(e.target.value)}
-          className="w-full rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px] text-fg focus:border-brand focus:outline-none"
+          className="w-full rounded-lg border border-line bg-shell p-2 font-mono text-[11px] text-fg focus:border-brand focus:outline-none"
         />
       </div>
 
       {/* Lista e detalhe */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="border border-line bg-panel p-4">
+      <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-line overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <div className="flex min-h-0 flex-col overflow-hidden p-3">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Subjects</h3>
             <button
@@ -158,7 +158,7 @@ export function SchemaRegistryTab({
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
             {schemas.map((s) => (
               <div
                 key={s.subject}
@@ -210,7 +210,7 @@ export function SchemaRegistryTab({
           </div>
         </div>
 
-        <div className="border border-line bg-panel p-4">
+        <div className="flex min-h-0 flex-col overflow-y-auto p-3">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Definição {selected ? `— ${selected.subject} (v${selected.version}, id #${selected.id})` : ''}
           </h3>

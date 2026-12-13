@@ -75,9 +75,9 @@ export function KafkaConnectTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-panel">
       {/* Criar / Editar conector */}
-      <div className="border border-line bg-panel p-4 text-xs">
+      <div className="border-b border-line p-3 text-xs">
         <div className="mb-2 flex items-center gap-2">
           <input
             type="text"
@@ -95,15 +95,15 @@ export function KafkaConnectTab({
           </button>
         </div>
         <textarea
-          rows={4}
+          rows={3}
           value={newConfigJson}
           onChange={(e) => setNewConfigJson(e.target.value)}
-          className="w-full rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px] text-fg focus:border-brand focus:outline-none"
+          className="w-full rounded-lg border border-line bg-shell p-2 font-mono text-[11px] text-fg focus:border-brand focus:outline-none"
         />
       </div>
 
       {/* Tabela de conectores */}
-      <div className="border border-line bg-panel p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Conectores</h3>
           <button
