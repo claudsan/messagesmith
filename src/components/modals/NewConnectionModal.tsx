@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import type {
@@ -11,7 +11,7 @@ import type {
 } from '@shared/types';
 
 export function NewConnectionModal() {
-  const { isNewConnectionOpen, setNewConnectionOpen, activeModule, saveBroker } = useAppStore();
+  const { isNewConnectionOpen, editingBroker, setNewConnectionOpen, activeModule, saveBroker } = useAppStore();
 
   const [kind, setKind] = useState<BrokerKind>(activeModule);
   const [name, setName] = useState('');
@@ -34,6 +34,45 @@ export function NewConnectionModal() {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
+  useEffect(() => {
+    if (!isNewConnectionOpen) return;
+    setTestResult(null);
+    setPassword('');
+    if (editingBroker) {
+      setKind(editingBroker.kind);
+      setName(editingBroker.name);
+      setEnvironment(editingBroker.environment);
+      if (editingBroker.config.kind === 'kafka') {
+        setBootstrap(editingBroker.config.bootstrapServers.join(', '));
+        setProtocol(editingBroker.config.securityProtocol);
+        setSaslMechanism(editingBroker.config.sasl?.mechanism ?? 'PLAIN');
+        setUsername(editingBroker.config.sasl?.username ?? '');
+        setCaPath(editingBroker.config.tls?.caPath ?? '');
+        setCertPath(editingBroker.config.tls?.certPath ?? '');
+        setKeyPath(editingBroker.config.tls?.keyPath ?? '');
+        setRejectUnauthorized(editingBroker.config.tls?.rejectUnauthorized ?? true);
+        setSchemaRegistryUrl(editingBroker.config.schemaRegistry?.url ?? '');
+        setConnectUrl(editingBroker.config.connectEndpoints?.[0]?.url ?? '');
+        setKsqlDbUrl(editingBroker.config.ksqlDb?.url ?? '');
+      } else {
+        setAmqpUrl(editingBroker.config.amqpUrl);
+        setManagementUrl(editingBroker.config.managementUrl);
+        setVhost(editingBroker.config.vhost);
+        setUsername(editingBroker.config.username);
+      }
+    } else {
+      setKind(activeModule);
+      setName('');
+      setEnvironment('local');
+      setBootstrap('localhost:9092');
+      setProtocol('PLAINTEXT');
+      setAmqpUrl('amqp://localhost:5672');
+      setManagementUrl('http://localhost:15672');
+      setVhost('/');
+      setUsername('guest');
+    }
+  }, [isNewConnectionOpen, editingBroker, activeModule]);
+
   if (!isNewConnectionOpen) return null;
 
   const useSasl = protocol === 'SASL_PLAINTEXT' || protocol === 'SASL_SSL';
@@ -42,7 +81,7 @@ export function NewConnectionModal() {
   const buildProfile = (): BrokerProfile => {
     const now = new Date().toISOString();
     return {
-      id: `broker_${Date.now()}`,
+      id: editingBroker?.id ?? `broker_${Date.now()}`,
       name: name.trim() || (kind === 'kafka' ? 'Novo Cluster Kafka' : 'Novo Broker RabbitMQ'),
       kind,
       environment,
@@ -122,7 +161,9 @@ export function NewConnectionModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-xl border border-line bg-panel shadow-panel">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-fg">Nova Conexão Multi-Broker</h2>
+          <h2 className="text-sm font-semibold text-fg">
+            {editingBroker ? `Editar Perfil — ${editingBroker.name}` : 'Nova Conexão Multi-Broker'}
+          </h2>
           <button
             type="button"
             onClick={() => setNewConnectionOpen(false)}

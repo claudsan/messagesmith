@@ -32,6 +32,7 @@ interface AppState {
   kafkaTab: KafkaTab;
   rabbitTab: RabbitTab;
   isNewConnectionOpen: boolean;
+  editingBroker: BrokerProfile | null;
 
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
@@ -40,7 +41,7 @@ interface AppState {
   setActiveBrokerId: (brokerId: string | null) => void;
   setKafkaTab: (tab: KafkaTab) => void;
   setRabbitTab: (tab: RabbitTab) => void;
-  setNewConnectionOpen: (open: boolean) => void;
+  setNewConnectionOpen: (open: boolean, editBroker?: BrokerProfile | null) => void;
   loadBrokers: () => Promise<void>;
   saveBroker: (
     profile: BrokerProfile,
@@ -118,6 +119,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   kafkaTab: 'overview',
   rabbitTab: 'queues',
   isNewConnectionOpen: false,
+  editingBroker: null,
 
   toggleTheme: () => {
     const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
@@ -161,7 +163,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setKafkaTab: (kafkaTab) => set({ kafkaTab }),
   setRabbitTab: (rabbitTab) => set({ rabbitTab }),
-  setNewConnectionOpen: (isNewConnectionOpen) => set({ isNewConnectionOpen }),
+  setNewConnectionOpen: (isNewConnectionOpen, editBroker = null) =>
+    set({ isNewConnectionOpen, editingBroker: isNewConnectionOpen ? editBroker : null }),
 
   loadBrokers: async () => {
     const api = window.messagesmith;

@@ -1,4 +1,4 @@
-import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2 } from 'lucide-react';
+import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2, Pencil } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import type { ConnectionStatus, EnvironmentTag } from '@shared/types';
 
@@ -136,17 +136,30 @@ export function BrokerSidebar() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void deleteBroker(broker.id);
-                    }}
-                    className="rounded p-1 text-fg-subtle opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100"
-                    title="Remover perfil"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setNewConnectionOpen(true, broker);
+                      }}
+                      className="rounded p-1 text-fg-subtle opacity-0 hover:bg-hover hover:text-fg group-hover:opacity-100"
+                      title="Editar perfil"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteBroker(broker.id);
+                      }}
+                      className="rounded p-1 text-fg-subtle opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100"
+                      title="Remover perfil"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );

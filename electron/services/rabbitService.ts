@@ -594,7 +594,11 @@ export class RabbitService {
             ? String(cause)
             : '';
       const detail = causeMsg || err.message;
-      return `Falha ao acessar RabbitMQ Management API (${baseUrl}): ${detail}`;
+      const hint =
+        detail.includes('Expected HTTP/') && baseUrl.includes(':5672')
+          ? ' — A porta 5672 é AMQP binário; use a porta da Management HTTP API (ex.: http://localhost:15672).'
+          : '';
+      return `Falha ao acessar RabbitMQ Management API (${baseUrl}): ${detail}${hint}`;
     }
     return `Falha ao acessar RabbitMQ Management API (${baseUrl}): ${String(err)}`;
   }
