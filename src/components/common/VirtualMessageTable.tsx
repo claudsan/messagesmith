@@ -80,10 +80,11 @@ export function VirtualMessageTable<T>({
     return w !== undefined ? { width: `${w}px`, minWidth: `${w}px`, maxWidth: `${w}px` } : undefined;
   };
 
-  const getCellClass = (col: TableColumn<T>) => {
+  const getCellClass = (col: TableColumn<T>, isLast: boolean) => {
     const hasExplicitWidth = colWidths[col.key] !== undefined;
     const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[120px] flex-1');
-    return `${widthCls} ${col.align === 'right' ? 'text-right' : 'text-left'} truncate px-2`;
+    const borderCls = isLast ? '' : 'border-r border-line/45';
+    return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} truncate px-2`;
   };
 
   if (rows.length === 0) {
@@ -97,12 +98,12 @@ export function VirtualMessageTable<T>({
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-shell">
       {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
-      <div className="flex min-w-full items-center border-b border-line bg-elevated px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+      <div className="flex min-w-full items-stretch border-b border-line/70 bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
         {columns.map((col, idx) => (
           <div
             key={col.key}
             style={getCellStyle(col)}
-            className={`relative flex items-center ${getCellClass(col)} ${
+            className={`relative flex items-center py-2 ${getCellClass(col, idx === columns.length - 1)} ${
               col.align === 'right' ? 'justify-end' : 'justify-start'
             }`}
           >
@@ -145,7 +146,7 @@ export function VirtualMessageTable<T>({
                   height: `${vRow.size}px`,
                   transform: `translateY(${vRow.start}px)`,
                 }}
-                className={`flex cursor-pointer items-center border-b border-line/60 px-2 font-mono text-xs transition-colors ${
+                className={`flex cursor-pointer items-stretch border-b border-line/45 font-mono text-xs transition-colors ${
                   isSelected
                     ? 'bg-brand-soft text-fg'
                     : vRow.index % 2 === 0
@@ -153,9 +154,15 @@ export function VirtualMessageTable<T>({
                       : 'bg-panel/40 text-fg hover:bg-hover/60'
                 }`}
               >
-                {columns.map((col) => (
-                  <div key={col.key} style={getCellStyle(col)} className={getCellClass(col)}>
-                    {col.render(row)}
+                {columns.map((col, idx) => (
+                  <div
+                    key={col.key}
+                    style={getCellStyle(col)}
+                    className={`flex items-center ${getCellClass(col, idx === columns.length - 1)} ${
+                      col.align === 'right' ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    <span className="truncate">{col.render(row)}</span>
                   </div>
                 ))}
               </div>
