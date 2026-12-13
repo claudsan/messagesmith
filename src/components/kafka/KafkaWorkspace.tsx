@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Server,
   MessageSquare,
@@ -118,6 +118,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [prodBatch, setProdBatch] = useState(1);
   const [prodTokens, setProdTokens] = useState(true);
   const [prodFeedback, setProdFeedback] = useState<string | null>(null);
+  const producerRef = useRef<HTMLDivElement>(null);
 
   // Consumers
   const [consumers, setConsumers] = useState<KafkaConsumerGroupSummary[]>([]);
@@ -761,6 +762,47 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
               </div>
 
               <div className="space-y-4 lg:col-span-2">
+                {selectedTopic && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5">
+                    <span className="font-mono text-xs font-semibold text-fg">{selectedTopic}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => void handleClearTopic()}
+                        className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 font-medium text-fg hover:bg-hover"
+                      >
+                        <Eraser className="h-3.5 w-3.5" /> Empty Topic
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCloneTopic()}
+                        className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 font-medium text-fg hover:bg-hover"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Copy Topic
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleStream()}
+                        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-medium ${
+                          streaming
+                            ? 'border-danger bg-danger/15 text-danger'
+                            : 'border-line bg-elevated text-fg hover:bg-hover'
+                        }`}
+                      >
+                        {streaming ? <Square className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        {streaming ? 'Stop Tail' : 'Live Tail'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => producerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                        className="flex items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-1.5 font-semibold text-white hover:opacity-95"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Produce to topic
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="rounded-xl border border-line bg-panel p-4">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     <input
@@ -845,7 +887,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   />
                 </div>
 
-                <div className="rounded-xl border border-line bg-panel p-4">
+                <div ref={producerRef} className="rounded-xl border border-line bg-panel p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                       Produzir Mensagem {selectedTopic ? `→ ${selectedTopic}` : ''}
