@@ -26,6 +26,7 @@ interface AppState {
   brokers: BrokerProfile[];
   activeBrokerId: string | null;
   statuses: Record<string, ConnectionStatus>;
+  connectionErrors: Record<string, string | undefined>;
   kafkaTab: KafkaTab;
   rabbitTab: RabbitTab;
   isNewConnectionOpen: boolean;
@@ -45,7 +46,7 @@ interface AppState {
   deleteBroker: (brokerId: string) => Promise<void>;
   connectBroker: (brokerId: string) => Promise<void>;
   disconnectBroker: (brokerId: string) => Promise<void>;
-  setBrokerStatus: (brokerId: string, status: ConnectionStatus) => void;
+  setBrokerStatus: (brokerId: string, status: ConnectionStatus, error?: string) => void;
 }
 
 const DEMO_BROKERS: BrokerProfile[] = [
@@ -100,6 +101,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   brokers: [],
   activeBrokerId: null,
   statuses: {},
+  connectionErrors: {},
   kafkaTab: 'overview',
   rabbitTab: 'queues',
   isNewConnectionOpen: false,
@@ -178,20 +180,44 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   connectBroker: async (brokerId) => {
-    set((s) => ({ statuses: { ...s.statuses, [brokerId]: 'connecting' } }));
-    const res = await window.messagesmith?.brokers.connect(brokerId);
-    if (res && !res.ok) {
-      set((s) => ({ statuses: { ...s.statuses, [brokerId]: 'error' } }));
-    } else if (!res) {
-      set((s) => ({ statuses: { ...s.statuses, [brokerId]: 'connected' } }));
+    set((s) => ({
+      statuses: { ...s.statuses, [brokerId]: 'connecting' },
+      connectionErrors: { ...s.connectionErrors, [brokerId]: undefined },
+    }));
+    const api = window.messagesmith;
+    if (!api) {
+      set((s) => ({
+        statuses: { ...s.statuses, [brokerId]: 'error' },
+        connectionErrors: { ...s.connectionErrors, [brokerId]: 'Preload IPC indisponível' },
+      }));
+      return;
+    }
+    const res = await api.brokers.connect(brokerId);
+    if (!res.ok) {
+      set((s) => ({
+        statuses: { ...s.statuses, [brokerId]: 'error' },
+        connectionErrors: { ...s.connectionErrors, [brokerId]: res.error ?? 'Falha ao conectar' },
+      }));
+    } else {
+      set((s) => ({
+        statuses: { ...s.statuses, [brokerId]: 'connected' },
+        connectionErrors: { ...s.connectionErrors, [brokerId]: undefined },
+        activeBrokerId: brokerId,
+      }));
     }
   },
 
   disconnectBroker: async (brokerId) => {
     await window.messagesmith?.brokers.disconnect(brokerId);
-    set((s) => ({ statuses: { ...s.statuses, [brokerId]: 'disconnected' } }));
+    set((s) => ({
+      statuses: { ...s.statuses, [brokerId]: 'disconnected' },
+      connectionErrors: { ...s.connectionErrors, [brokerId]: undefined },
+    }));
   },
 
-  setBrokerStatus: (brokerId, status) =>
-    set((s) => ({ statuses: { ...s.statuses, [brokerId]: status } })),
+  setBrokerStatus: (brokerId, status, error) =>
+    set((s) => ({
+      statuses: { ...s.statuses, [brokerId]: status },
+      connectionErrors: { ...s.connectionErrors, [brokerId]: error },
+    })),
 }));

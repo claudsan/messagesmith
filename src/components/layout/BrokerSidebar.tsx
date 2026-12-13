@@ -23,6 +23,7 @@ export function BrokerSidebar() {
     brokers,
     activeBrokerId,
     statuses,
+    connectionErrors,
     setActiveBrokerId,
     setNewConnectionOpen,
     connectBroker,
@@ -56,6 +57,7 @@ export function BrokerSidebar() {
         ) : (
           filtered.map((broker) => {
             const status = statuses[broker.id] ?? 'disconnected';
+            const connError = connectionErrors[broker.id];
             const isActive = broker.id === activeBrokerId;
             const endpoint =
               broker.config.kind === 'kafka'
@@ -85,6 +87,12 @@ export function BrokerSidebar() {
                 </div>
 
                 <div className="mt-1 truncate font-mono text-[11px] text-fg-muted">{endpoint}</div>
+
+                {status === 'error' && connError && (
+                  <div className="mt-1.5 truncate rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[10px] text-danger" title={connError}>
+                    {connError}
+                  </div>
+                )}
 
                 <div className="mt-2 flex items-center justify-between opacity-80 group-hover:opacity-100">
                   <div className="flex items-center gap-1">

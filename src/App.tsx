@@ -26,7 +26,7 @@ export function App() {
   useEffect(() => {
     void loadBrokers();
     const unsub = window.messagesmith?.brokers.onStatusChange((ev) => {
-      setBrokerStatus(ev.brokerId, ev.status);
+      setBrokerStatus(ev.brokerId, ev.status, ev.error);
     });
     return () => unsub?.();
   }, [loadBrokers, setBrokerStatus]);
