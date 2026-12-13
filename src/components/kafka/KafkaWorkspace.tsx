@@ -72,7 +72,7 @@ function playStreamBeep() {
 }
 
 export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
-  const { kafkaTab, setKafkaTab, statuses } = useAppStore();
+  const { kafkaTab, setKafkaTab, statuses, connectBroker } = useAppStore();
   const status = statuses[broker.id] ?? 'disconnected';
 
   const [loading, setLoading] = useState(false);
@@ -193,6 +193,25 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
 
   useEffect(() => {
     setError(null);
+    if (status !== 'connected') {
+      setOverview(null);
+      setBrokers([]);
+      setTopics([]);
+      setMessages([]);
+      setConsumers([]);
+      setGroupOffsets([]);
+      setAcls([]);
+      if (kafkaTab === 'utilities') {
+        void window.messagesmith?.prefs.listLogs().then(setLogs);
+        void window.messagesmith?.prefs.get().then((p) => {
+          setMaskingRules(p.dataMaskingRules);
+          setGlobalTimeoutMs(p.globalRequestTimeoutMs);
+          setProxyUrl(p.proxyUrl ?? '');
+        });
+      }
+      return;
+    }
+
     if (kafkaTab === 'overview') void loadOverview();
     else if (kafkaTab === 'topics') void loadTopics();
     else if (kafkaTab === 'consumers') void loadConsumers();
@@ -205,7 +224,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
         setProxyUrl(p.proxyUrl ?? '');
       });
     }
-  }, [broker.id, kafkaTab]);
+  }, [broker.id, kafkaTab, status]);
 
   useEffect(() => {
     const unsub = window.messagesmith?.streams.onBatch((batch) => {
@@ -514,6 +533,23 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
 
       <div className="flex-1 overflow-y-auto p-5">
         <div className="mx-auto max-w-6xl space-y-4">
+          {status !== 'connected' && kafkaTab !== 'utilities' ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
+              <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
+              <p className="mt-1 font-mono text-xs text-fg-muted">
+                Status: {status.toUpperCase()} — Clique em Conectar para consultar o cluster.
+              </p>
+              <button
+                type="button"
+                disabled={status === 'connecting'}
+                onClick={() => void connectBroker(broker.id)}
+                className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+              >
+                {status === 'connecting' ? 'Conectando...' : 'Conectar ao Cluster'}
+              </button>
+            </div>
+          ) : (
+            <>
           {error && (
             <div className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-xs text-danger">
               {error}
@@ -1344,6 +1380,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {kafkaTab === 'ksqldb' && (
             <KsqlDbTab brokerId={broker.id} onError={setError} />
+          )}
+            </>
           )}
         </div>
       </div>

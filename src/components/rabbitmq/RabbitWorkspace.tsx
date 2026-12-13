@@ -34,7 +34,8 @@ const RABBIT_TABS: Array<{ id: RabbitTab; label: string; icon: typeof Inbox }> =
 ];
 
 export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
-  const { rabbitTab, setRabbitTab } = useAppStore();
+  const { rabbitTab, setRabbitTab, statuses, connectBroker } = useAppStore();
+  const status = statuses[broker.id] ?? 'disconnected';
   const defaultVhost = broker.config.kind === 'rabbitmq' ? broker.config.vhost : '/';
 
   const [loading, setLoading] = useState(false);
@@ -205,6 +206,15 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
   useEffect(() => {
     setError(null);
+    if (status !== 'connected') {
+      setQueues([]);
+      setPeekMessages([]);
+      setDlqGroups([]);
+      setTopology(null);
+      setFindings([]);
+      setForecasts([]);
+      return;
+    }
     if (rabbitTab === 'queues' || rabbitTab === 'dlq' || rabbitTab === 'livespy') {
       void loadQueues();
     } else if (rabbitTab === 'topology') {
@@ -218,7 +228,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
         if (f?.ok && f.data) setForecasts(f.data);
       });
     }
-  }, [broker.id, rabbitTab]);
+  }, [broker.id, rabbitTab, status]);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-shell">
@@ -246,6 +256,23 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
       <div className="flex-1 overflow-y-auto p-5">
         <div className="mx-auto max-w-6xl space-y-4">
+          {status !== 'connected' ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
+              <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
+              <p className="mt-1 font-mono text-xs text-fg-muted">
+                Status: {status.toUpperCase()} — Clique em Conectar para inspecionar o RabbitMQ.
+              </p>
+              <button
+                type="button"
+                disabled={status === 'connecting'}
+                onClick={() => void connectBroker(broker.id)}
+                className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+              >
+                {status === 'connecting' ? 'Conectando...' : 'Conectar ao Broker'}
+              </button>
+            </div>
+          ) : (
+            <>
           {error && (
             <div className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-2.5 text-xs text-danger">
               {error}
@@ -661,6 +688,8 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </table>
               </div>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>
