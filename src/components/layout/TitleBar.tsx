@@ -4,31 +4,35 @@ import logoDark from '@/assets/brand/logo.png';
 import logoLight from '@/assets/brand/logo-white.png';
 
 export function TitleBar() {
-  const { activeModule, setActiveModule, theme, toggleTheme } = useAppStore();
+  const { activeModule, setActiveModule, theme, toggleTheme, fontSize, setFontSize } = useAppStore();
 
   return (
-    <header className="app-drag flex h-11 shrink-0 items-center justify-between border-b border-line bg-panel px-3">
+    <header className="app-drag flex h-14 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
       {/* Marca MessageSmith */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <img
           src={theme === 'dark' ? logoDark : logoLight}
           alt="MessageSmith"
-          className="h-7 w-auto rounded object-contain"
+          className="h-9 w-auto rounded object-contain"
         />
-        <span className="hidden rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-muted sm:inline-block">
+        <span className="text-base font-semibold tracking-tight text-fg">
+          Message<span className="text-forge-gradient font-bold">Smith</span>
+        </span>
+        <span className="hidden rounded border border-line bg-elevated px-2 py-0.5 font-mono text-[10px] text-fg-muted sm:inline-block">
           LOCAL KAFKA &amp; RABBITMQ FORGE
         </span>
       </div>
 
       {/* Alternador de Módulo Principal (Kafka <-> RabbitMQ) */}
-      <div className="app-no-drag flex items-center rounded-lg border border-line bg-shell p-0.5">
+      <div className="app-no-drag flex items-center rounded-lg border border-line bg-shell p-1">
         <button
           type="button"
           onClick={() => setActiveModule('kafka')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${activeModule === 'kafka'
+          className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            activeModule === 'kafka'
               ? 'bg-forge-gradient text-white shadow-brand'
               : 'text-fg-muted hover:text-fg'
-            }`}
+          }`}
         >
           <Radio className="h-3.5 w-3.5" />
           Apache Kafka
@@ -36,18 +40,46 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setActiveModule('rabbitmq')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${activeModule === 'rabbitmq'
+          className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            activeModule === 'rabbitmq'
               ? 'bg-forge-gradient text-white shadow-brand'
               : 'text-fg-muted hover:text-fg'
-            }`}
+          }`}
         >
           <Layers className="h-3.5 w-3.5" />
           RabbitMQ
         </button>
       </div>
 
-      {/* Tema Claro/Escuro + Controles nativos da janela */}
-      <div className="app-no-drag flex items-center gap-1">
+      {/* Controle de Fonte + Tema + Controles nativos da janela */}
+      <div className="app-no-drag flex items-center gap-1.5">
+        <div className="mr-1 flex items-center rounded-md border border-line bg-shell px-1 py-0.5 font-mono text-[11px]">
+          <button
+            type="button"
+            onClick={() => setFontSize(fontSize - 1)}
+            title="Diminuir fonte (Ctrl + -)"
+            className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-hover hover:text-fg"
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            onClick={() => setFontSize(15)}
+            title="Resetar fonte (Ctrl + 0)"
+            className="px-1.5 text-[10px] text-fg-muted hover:text-fg"
+          >
+            {fontSize}px
+          </button>
+          <button
+            type="button"
+            onClick={() => setFontSize(fontSize + 1)}
+            title="Aumentar fonte (Ctrl + +)"
+            className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-hover hover:text-fg"
+          >
+            A+
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={toggleTheme}
@@ -55,7 +87,7 @@ export function TitleBar() {
           className="mr-1 rounded p-1.5 text-fg-muted hover:bg-hover hover:text-fg"
           aria-label="Alternar tema"
         >
-          {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
         <button
           type="button"
@@ -63,7 +95,7 @@ export function TitleBar() {
           className="rounded p-1.5 text-fg-muted hover:bg-hover hover:text-fg"
           aria-label="Minimizar"
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="h-4 w-4" />
         </button>
         <button
           type="button"
@@ -71,7 +103,7 @@ export function TitleBar() {
           className="rounded p-1.5 text-fg-muted hover:bg-hover hover:text-fg"
           aria-label="Maximizar"
         >
-          <Square className="h-3 w-3" />
+          <Square className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
@@ -79,7 +111,7 @@ export function TitleBar() {
           className="rounded p-1.5 text-fg-muted hover:bg-danger/20 hover:text-danger"
           aria-label="Fechar"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </header>

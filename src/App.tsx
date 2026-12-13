@@ -11,17 +11,41 @@ import logoLight from '@/assets/brand/logo-white.png';
 export function App() {
   const {
     theme,
+    fontSize,
     activeModule,
     brokers,
     activeBrokerId,
     loadBrokers,
     setBrokerStatus,
+    setFontSize,
     setNewConnectionOpen,
   } = useAppStore();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--app-font-size', `${fontSize}px`);
+  }, [fontSize]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setFontSize(fontSize + 1);
+      } else if (e.key === '-') {
+        e.preventDefault();
+        setFontSize(fontSize - 1);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setFontSize(15);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [fontSize, setFontSize]);
 
   useEffect(() => {
     void loadBrokers();

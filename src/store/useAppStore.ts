@@ -23,6 +23,7 @@ export type ThemeMode = 'dark' | 'light';
 
 interface AppState {
   theme: ThemeMode;
+  fontSize: number;
   activeModule: BrokerKind;
   brokers: BrokerProfile[];
   activeBrokerId: string | null;
@@ -34,6 +35,7 @@ interface AppState {
 
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
+  setFontSize: (size: number) => void;
   setActiveModule: (module: BrokerKind) => void;
   setActiveBrokerId: (brokerId: string | null) => void;
   setKafkaTab: (tab: KafkaTab) => void;
@@ -96,8 +98,18 @@ const initialTheme = ((): ThemeMode => {
   }
 })();
 
+const initialFontSize = ((): number => {
+  try {
+    const saved = Number(localStorage.getItem('messagesmith-font-size'));
+    return Number.isFinite(saved) && saved >= 12 && saved <= 22 ? saved : 15;
+  } catch {
+    return 15;
+  }
+})();
+
 export const useAppStore = create<AppState>((set, get) => ({
   theme: initialTheme,
+  fontSize: initialFontSize,
   activeModule: 'kafka',
   brokers: [],
   activeBrokerId: null,
@@ -120,6 +132,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     document.documentElement.setAttribute('data-theme', theme);
     set({ theme });
+  },
+
+  setFontSize: (size) => {
+    const clamped = Math.min(22, Math.max(12, size));
+    try {
+      localStorage.setItem('messagesmith-font-size', String(clamped));
+    } catch {
+      // Ignora erro de storage
+    }
+    document.documentElement.style.setProperty('--app-font-size', `${clamped}px`);
+    set({ fontSize: clamped });
   },
 
   setActiveModule: (module) => {
