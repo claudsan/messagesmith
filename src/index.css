@@ -10,6 +10,7 @@
   --bg-hover: #E2E8F0;
   --border-line: #E2E8F0;
   --border-focus: #CBD5E1;
+  --grid-line: rgba(10, 14, 23, 0.08);
   --text-primary: #0A0E17;
   --text-secondary: #475569;
   --text-subtle: #64748B;
@@ -28,6 +29,7 @@
   --bg-hover: #1E293B;
   --border-line: #1E293B;
   --border-focus: #334155;
+  --grid-line: rgba(248, 250, 252, 0.08);
   --text-primary: #F8FAFC;
   --text-secondary: #94A3B8;
   --text-subtle: #64748B;

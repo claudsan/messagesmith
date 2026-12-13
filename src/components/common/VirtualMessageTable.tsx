@@ -83,7 +83,7 @@ export function VirtualMessageTable<T>({
   const getCellClass = (col: TableColumn<T>, isLast: boolean) => {
     const hasExplicitWidth = colWidths[col.key] !== undefined;
     const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[120px] flex-1');
-    const borderCls = isLast ? '' : 'border-r border-line/45';
+    const borderCls = isLast ? '' : 'border-r border-[color:var(--grid-line)]';
     return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} truncate px-2`;
   };
 
@@ -98,7 +98,7 @@ export function VirtualMessageTable<T>({
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-shell">
       {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
-      <div className="flex min-w-full items-stretch border-b border-line/70 bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+      <div className="flex min-w-full items-stretch border-b border-[color:var(--grid-line)] bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
         {columns.map((col, idx) => (
           <div
             key={col.key}
@@ -146,7 +146,7 @@ export function VirtualMessageTable<T>({
                   height: `${vRow.size}px`,
                   transform: `translateY(${vRow.start}px)`,
                 }}
-                className={`flex cursor-pointer items-stretch border-b border-line/45 font-mono text-xs transition-colors ${
+                className={`flex cursor-pointer items-stretch border-b border-[color:var(--grid-line)] font-mono text-xs transition-colors ${
                   isSelected
                     ? 'bg-brand-soft text-fg'
                     : vRow.index % 2 === 0
