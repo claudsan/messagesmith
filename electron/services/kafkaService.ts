@@ -31,6 +31,7 @@ import type {
 } from '../../shared/types';
 import type { ConnectionStore } from './connectionStore';
 import type { StreamManager } from './streamManager';
+import { applyJsonDataMasking } from './dataMasking';
 
 interface KafkaClientEntry {
   kafka: Kafka;
@@ -317,6 +318,13 @@ export class KafkaService {
                 }
               }
 
+              let maskedFields: string[] | undefined;
+              if (query.applyDataMasking) {
+                const masked = applyJsonDataMasking(valStr, this.store.getPreferences().dataMaskingRules);
+                valStr = masked.value;
+                if (masked.maskedFields.length > 0) maskedFields = masked.maskedFields;
+              }
+
               records.push({
                 id: `${query.topic}-${partition}-${message.offset}`,
                 topic: query.topic,
@@ -328,6 +336,7 @@ export class KafkaService {
                 rawSizeBytes: (message.key?.length ?? 0) + (message.value?.length ?? 0),
                 headers,
                 formatHint: detectFormatHint(valStr),
+                maskedFields,
               });
 
               if (records.length >= query.pageSize) {

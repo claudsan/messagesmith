@@ -71,7 +71,12 @@ export const IPC_CHANNELS = {
   KAFKA_ACL_CREATE: 'kafka:acl-create',
   KAFKA_SCHEMAS_LIST: 'kafka:schemas-list',
   KAFKA_SCHEMA_VERSION: 'kafka:schema-version',
+  KAFKA_SCHEMA_REGISTER: 'kafka:schema-register',
+  KAFKA_SCHEMA_DELETE: 'kafka:schema-delete',
+  KAFKA_SCHEMA_SET_COMPAT: 'kafka:schema-set-compat',
   KAFKA_CONNECTORS_LIST: 'kafka:connectors-list',
+  KAFKA_CONNECTOR_ACTION: 'kafka:connector-action',
+  KAFKA_CONNECTOR_UPSERT: 'kafka:connector-upsert',
   KAFKA_KSQL_EXECUTE: 'kafka:ksql-execute',
 
   // Módulo RabbitMQ
@@ -150,7 +155,29 @@ export interface MessageSmithApi {
     createAcl: (brokerId: string, acl: KafkaAclEntry) => Promise<IpcResult<void>>;
     listSchemas: (brokerId: string) => Promise<IpcResult<SchemaSubjectSummary[]>>;
     getSchemaVersion: (brokerId: string, subject: string, version: number | 'latest') => Promise<IpcResult<SchemaVersionDetail>>;
+    registerSchema: (
+      brokerId: string,
+      params: { subject: string; schemaType: 'AVRO' | 'JSON' | 'PROTOBUF'; schema: string },
+    ) => Promise<IpcResult<{ id: number }>>;
+    deleteSchema: (brokerId: string, subject: string, permanent: boolean) => Promise<IpcResult<void>>;
+    setSchemaCompatibility: (
+      brokerId: string,
+      subject: string,
+      compatibility: SchemaSubjectSummary['compatibility'],
+    ) => Promise<IpcResult<void>>;
     listConnectors: (brokerId: string) => Promise<IpcResult<KafkaConnectorSummary[]>>;
+    connectorAction: (
+      brokerId: string,
+      params: {
+        clusterId: string;
+        name: string;
+        action: 'pause' | 'resume' | 'restart' | 'restart_failed_tasks' | 'reset_offsets' | 'delete';
+      },
+    ) => Promise<IpcResult<void>>;
+    upsertConnector: (
+      brokerId: string,
+      params: { clusterId: string; name: string; config: Record<string, string> },
+    ) => Promise<IpcResult<void>>;
     executeKsql: (brokerId: string, statement: string) => Promise<IpcResult<{ columns: string[]; rows: unknown[] }>>;
   };
   rabbitmq: {

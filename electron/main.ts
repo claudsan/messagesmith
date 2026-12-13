@@ -209,8 +209,40 @@ function registerIpcHandlers(): void {
     (_ev, brokerId: string, subject: string, version: number | 'latest') =>
       wrapIpc(() => schemaRegistryService.getSchemaVersion(brokerId, subject, version)),
   );
+  ipcMain.handle(
+    IPC_CHANNELS.KAFKA_SCHEMA_REGISTER,
+    (_ev, brokerId: string, params: { subject: string; schemaType: 'AVRO' | 'JSON' | 'PROTOBUF'; schema: string }) =>
+      wrapIpc(() => schemaRegistryService.registerSchema(brokerId, params)),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.KAFKA_SCHEMA_DELETE,
+    (_ev, brokerId: string, subject: string, permanent: boolean) =>
+      wrapIpc(() => schemaRegistryService.deleteSubject(brokerId, subject, permanent)),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.KAFKA_SCHEMA_SET_COMPAT,
+    (_ev, brokerId: string, subject: string, compatibility: 'BACKWARD' | 'BACKWARD_TRANSITIVE' | 'FORWARD' | 'FORWARD_TRANSITIVE' | 'FULL' | 'FULL_TRANSITIVE' | 'NONE') =>
+      wrapIpc(() => schemaRegistryService.setCompatibility(brokerId, subject, compatibility)),
+  );
   ipcMain.handle(IPC_CHANNELS.KAFKA_CONNECTORS_LIST, (_ev, brokerId: string) =>
     wrapIpc(() => kafkaConnectService.listConnectors(brokerId)),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.KAFKA_CONNECTOR_ACTION,
+    (
+      _ev,
+      brokerId: string,
+      params: {
+        clusterId: string;
+        name: string;
+        action: 'pause' | 'resume' | 'restart' | 'restart_failed_tasks' | 'reset_offsets' | 'delete';
+      },
+    ) => wrapIpc(() => kafkaConnectService.performAction(brokerId, params)),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.KAFKA_CONNECTOR_UPSERT,
+    (_ev, brokerId: string, params: { clusterId: string; name: string; config: Record<string, string> }) =>
+      wrapIpc(() => kafkaConnectService.upsertConnector(brokerId, params)),
   );
   ipcMain.handle(IPC_CHANNELS.KAFKA_KSQL_EXECUTE, (): IpcResult<never> => ({
     ok: false,

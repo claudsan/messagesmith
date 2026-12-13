@@ -21,20 +21,20 @@ import {
 } from 'lucide-react';
 import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
+import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
+import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
 import type {
   AppLogEntry,
   BrokerProfile,
+  DataMaskingRule,
   KafkaAclEntry,
   KafkaBrokerInfo,
   KafkaClusterOverview,
-  KafkaConnectorSummary,
   KafkaConsumerGroupSummary,
   KafkaConsumerOffsetRow,
   KafkaMessageRecord,
   KafkaTopicSummary,
   NetworkDiagnosticResult,
-  SchemaSubjectSummary,
-  SchemaVersionDetail,
 } from '@shared/types';
 
 const KAFKA_TABS: Array<{ id: KafkaTab; label: string; icon: typeof Server }> = [
@@ -82,8 +82,13 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [newTopicName, setNewTopicName] = useState('');
   const [messages, setMessages] = useState<KafkaMessageRecord[]>([]);
   const [textFilter, setTextFilter] = useState('');
+  const [applyMasking, setApplyMasking] = useState(true);
   const [streaming, setStreaming] = useState(false);
   const [soundAlert, setSoundAlert] = useState(false);
+
+  // Data Masking Rules
+  const [maskingRules, setMaskingRules] = useState<DataMaskingRule[]>([]);
+  const [newMaskPath, setNewMaskPath] = useState('$.password');
 
   // Produtor
   const [prodKey, setProdKey] = useState('');
@@ -103,13 +108,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [aclPrincipal, setAclPrincipal] = useState('User:app-service');
   const [aclResource, setAclResource] = useState('*');
   const [aclOp, setAclOp] = useState<KafkaAclEntry['operation']>('READ');
-
-  // Schema Registry
-  const [schemas, setSchemas] = useState<SchemaSubjectSummary[]>([]);
-  const [selectedSchema, setSelectedSchema] = useState<SchemaVersionDetail | null>(null);
-
-  // Kafka Connect
-  const [connectors, setConnectors] = useState<KafkaConnectorSummary[]>([]);
 
   // Rede & Logs
   const [diagHost, setDiagHost] = useState('localhost');
@@ -170,38 +168,15 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     setLoading(false);
   };
 
-  const loadSchemas = async () => {
-    const api = window.messagesmith;
-    if (!api) return;
-    setLoading(true);
-    setError(null);
-    const res = await api.kafka.listSchemas(broker.id);
-    if (res.ok && res.data) setSchemas(res.data);
-    else setError(res.error ?? 'Erro ao listar Schema Registry');
-    setLoading(false);
-  };
-
-  const loadConnectors = async () => {
-    const api = window.messagesmith;
-    if (!api) return;
-    setLoading(true);
-    setError(null);
-    const res = await api.kafka.listConnectors(broker.id);
-    if (res.ok && res.data) setConnectors(res.data);
-    else setError(res.error ?? 'Erro ao listar Kafka Connect');
-    setLoading(false);
-  };
-
   useEffect(() => {
     setError(null);
     if (kafkaTab === 'overview') void loadOverview();
     else if (kafkaTab === 'topics') void loadTopics();
     else if (kafkaTab === 'consumers') void loadConsumers();
     else if (kafkaTab === 'acls') void loadAcls();
-    else if (kafkaTab === 'schemas') void loadSchemas();
-    else if (kafkaTab === 'connect') void loadConnectors();
     else if (kafkaTab === 'utilities') {
       void window.messagesmith?.prefs.listLogs().then(setLogs);
+      void window.messagesmith?.prefs.get().then((p) => setMaskingRules(p.dataMaskingRules));
     }
   }, [broker.id, kafkaTab]);
 
@@ -226,6 +201,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
       keyDeserializer: 'string',
       valueDeserializer: 'string',
       pageSize: 50,
+      applyDataMasking: applyMasking,
     });
     if (res.ok && res.data) setMessages(res.data);
     else setError(res.error ?? 'Erro ao consultar mensagens');
@@ -339,9 +315,28 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     else setError(res.error ?? 'Falha ao criar ACL');
   };
 
-  const handleInspectSchema = async (subject: string) => {
-    const res = await window.messagesmith?.kafka.getSchemaVersion(broker.id, subject, 'latest');
-    if (res?.ok && res.data) setSelectedSchema(res.data);
+  const handleAddMaskRule = async () => {
+    if (!newMaskPath.trim() || !window.messagesmith) return;
+    const updated: DataMaskingRule[] = [
+      ...maskingRules,
+      {
+        id: `mask-${Date.now()}`,
+        name: newMaskPath.trim(),
+        fieldPaths: [newMaskPath.trim()],
+        strategy: 'redact',
+        enabled: true,
+      },
+    ];
+    const prefs = await window.messagesmith.prefs.update({ dataMaskingRules: updated });
+    setMaskingRules(prefs.dataMaskingRules);
+    setNewMaskPath('');
+  };
+
+  const handleRemoveMaskRule = async (id: string) => {
+    if (!window.messagesmith) return;
+    const updated = maskingRules.filter((r) => r.id !== id);
+    const prefs = await window.messagesmith.prefs.update({ dataMaskingRules: updated });
+    setMaskingRules(prefs.dataMaskingRules);
   };
 
   const handleDiagnose = async () => {
@@ -530,6 +525,14 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     >
                       Buscar Últimas 50
                     </button>
+                    <label className="flex items-center gap-1 text-xs text-fg-muted">
+                      <input
+                        type="checkbox"
+                        checked={applyMasking}
+                        onChange={(e) => setApplyMasking(e.target.checked)}
+                      />
+                      Masking
+                    </label>
                     <button
                       type="button"
                       onClick={handleExportDump}
@@ -809,87 +812,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'schemas' && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-line bg-panel p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Subjects</h3>
-                  <button
-                    type="button"
-                    onClick={() => void loadSchemas()}
-                    className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
-                <div className="space-y-1.5">
-                  {schemas.map((s) => (
-                    <div
-                      key={s.subject}
-                      onClick={() => void handleInspectSchema(s.subject)}
-                      className="cursor-pointer rounded-lg border border-line bg-shell p-2.5 text-xs hover:bg-hover"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-semibold text-fg">{s.subject}</span>
-                        <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[10px] text-info">
-                          {s.schemaType} v{s.latestVersion}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-[11px] text-fg-muted">Compatibilidade: {s.compatibility}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-line bg-panel p-4">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  Definição do Schema
-                </h3>
-                {selectedSchema ? (
-                  <PayloadViewer value={selectedSchema.schema} />
-                ) : (
-                  <p className="text-xs text-fg-muted">Selecione um subject para visualizar a última versão.</p>
-                )}
-              </div>
-            </div>
+            <SchemaRegistryTab brokerId={broker.id} onError={setError} />
           )}
 
           {kafkaTab === 'connect' && (
-            <div className="rounded-xl border border-line bg-panel p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Conectores</h3>
-                <button
-                  type="button"
-                  onClick={() => void loadConnectors()}
-                  className="rounded p-1 text-fg-muted hover:bg-hover hover:text-fg"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="border-b border-line text-fg-muted">
-                  <tr>
-                    <th className="py-2">Nome</th>
-                    <th className="py-2">Tipo</th>
-                    <th className="py-2">Classe</th>
-                    <th className="py-2">Estado</th>
-                    <th className="py-2">Tasks</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {connectors.map((c) => (
-                    <tr key={`${c.clusterId}-${c.name}`}>
-                      <td className="py-2 font-semibold">{c.name}</td>
-                      <td className="py-2">{c.type}</td>
-                      <td className="py-2 text-fg-muted">{c.connectorClass}</td>
-                      <td className={`py-2 ${c.state === 'RUNNING' ? 'text-ok' : 'text-danger'}`}>{c.state}</td>
-                      <td className="py-2">
-                        {c.tasksRunning}/{c.tasksTotal}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <KafkaConnectTab brokerId={broker.id} onError={setError} />
           )}
 
           {kafkaTab === 'utilities' && (
@@ -928,6 +855,46 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     {JSON.stringify(diagResult, null, 2)}
                   </pre>
                 )}
+
+                {/* Regras de Data Masking */}
+                <div className="mt-5 border-t border-line pt-4">
+                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Data Masking (JSON Paths)
+                  </h4>
+                  <div className="flex gap-2 text-xs">
+                    <input
+                      type="text"
+                      value={newMaskPath}
+                      onChange={(e) => setNewMaskPath(e.target.value)}
+                      placeholder="$.cpf ou $.user.password"
+                      className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleAddMaskRule()}
+                      className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                    >
+                      + Regra
+                    </button>
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    {maskingRules.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between rounded border border-line bg-shell px-2.5 py-1 font-mono text-[11px]"
+                      >
+                        <span>{r.fieldPaths.join(', ')} ({r.strategy})</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveMaskRule(r.id)}
+                          className="text-fg-subtle hover:text-danger"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="rounded-xl border border-line bg-panel p-4">

@@ -47,6 +47,60 @@ export class KafkaConnectService {
     return results.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  public async performAction(
+    brokerId: string,
+    params: {
+      clusterId: string;
+      name: string;
+      action: 'pause' | 'resume' | 'restart' | 'restart_failed_tasks' | 'reset_offsets' | 'delete';
+    },
+  ): Promise<void> {
+    const ep = this.resolveEndpoint(brokerId, params.clusterId);
+    const encoded = encodeURIComponent(params.name);
+
+    switch (params.action) {
+      case 'pause':
+        await this.fetchRaw(ep, `/connectors/${encoded}/pause`, { method: 'PUT' });
+        break;
+      case 'resume':
+        await this.fetchRaw(ep, `/connectors/${encoded}/resume`, { method: 'PUT' });
+        break;
+      case 'restart':
+        await this.fetchRaw(ep, `/connectors/${encoded}/restart`, { method: 'POST' });
+        break;
+      case 'restart_failed_tasks': {
+        const status = await this.fetchJson<ConnectStatusResponse>(ep, `/connectors/${encoded}/status`);
+        const failed = (status.tasks ?? []).filter((t) => t.state === 'FAILED');
+        for (const t of failed) {
+          await this.fetchRaw(ep, `/connectors/${encoded}/tasks/${t.id}/restart`, { method: 'POST' });
+        }
+        break;
+      }
+      case 'reset_offsets':
+        await this.fetchRaw(ep, `/connectors/${encoded}/offsets`, { method: 'DELETE' });
+        break;
+      case 'delete':
+        await this.fetchRaw(ep, `/connectors/${encoded}`, { method: 'DELETE' });
+        break;
+    }
+  }
+
+  public async upsertConnector(
+    brokerId: string,
+    params: { clusterId: string; name: string; config: Record<string, string> },
+  ): Promise<void> {
+    const ep = this.resolveEndpoint(brokerId, params.clusterId);
+    await this.fetchRaw(ep, `/connectors/${encodeURIComponent(params.name)}/config`, {
+      method: 'PUT',
+      body: JSON.stringify(params.config),
+    });
+  }
+
+  private resolveEndpoint(brokerId: string, clusterId: string): KafkaConnectEndpoint {
+    const endpoints = this.getEndpoints(brokerId);
+    return endpoints.find((e) => e.name === clusterId || e.id === clusterId) ?? endpoints[0];
+  }
+
   private getEndpoints(brokerId: string): KafkaConnectEndpoint[] {
     const profile = this.store.getBroker(brokerId);
     if (!profile || profile.config.kind !== 'kafka') {
@@ -60,15 +114,24 @@ export class KafkaConnectService {
   }
 
   private async fetchJson<T>(ep: KafkaConnectEndpoint, apiPath: string): Promise<T> {
+    const res = await this.fetchRaw(ep, apiPath);
+    return (await res.json()) as T;
+  }
+
+  private async fetchRaw(ep: KafkaConnectEndpoint, apiPath: string, init?: RequestInit): Promise<Response> {
     const base = ep.url.replace(/\/+$/, '');
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    };
     if (ep.username) {
       const password = this.store.resolveSecret(ep.passwordRef) ?? '';
       headers.Authorization = `Basic ${Buffer.from(`${ep.username}:${password}`, 'utf8').toString('base64')}`;
     }
 
     const res = await fetch(`${base}${apiPath}`, {
-      headers,
+      ...init,
+      headers: { ...headers, ...(init?.headers ?? {}) },
       signal: AbortSignal.timeout(10_000),
     });
 
@@ -77,6 +140,6 @@ export class KafkaConnectService {
       throw new Error(`Kafka Connect HTTP ${res.status}: ${text || res.statusText}`);
     }
 
-    return (await res.json()) as T;
+    return res;
   }
 }

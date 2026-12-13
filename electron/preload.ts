@@ -52,7 +52,12 @@ const api: MessageSmithApi = {
     createAcl: (brokerId, acl) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_ACL_CREATE, brokerId, acl),
     listSchemas: (brokerId) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_SCHEMAS_LIST, brokerId),
     getSchemaVersion: (brokerId, subject, version) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_SCHEMA_VERSION, brokerId, subject, version),
+    registerSchema: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_SCHEMA_REGISTER, brokerId, params),
+    deleteSchema: (brokerId, subject, permanent) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_SCHEMA_DELETE, brokerId, subject, permanent),
+    setSchemaCompatibility: (brokerId, subject, compatibility) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_SCHEMA_SET_COMPAT, brokerId, subject, compatibility),
     listConnectors: (brokerId) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_CONNECTORS_LIST, brokerId),
+    connectorAction: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_CONNECTOR_ACTION, brokerId, params),
+    upsertConnector: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_CONNECTOR_UPSERT, brokerId, params),
     executeKsql: (brokerId, statement) => ipcRenderer.invoke(IPC_CHANNELS.KAFKA_KSQL_EXECUTE, brokerId, statement),
   },
   rabbitmq: {

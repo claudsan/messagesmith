@@ -72,6 +72,46 @@ export class SchemaRegistryService {
     };
   }
 
+  public async registerSchema(
+    brokerId: string,
+    params: { subject: string; schemaType: 'AVRO' | 'JSON' | 'PROTOBUF'; schema: string },
+  ): Promise<{ id: number }> {
+    return this.fetchJson<{ id: number }>(
+      brokerId,
+      `/subjects/${encodeURIComponent(params.subject)}/versions`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          schemaType: params.schemaType,
+          schema: params.schema,
+        }),
+      },
+    );
+  }
+
+  public async deleteSubject(brokerId: string, subject: string, permanent: boolean): Promise<void> {
+    const basePath = `/subjects/${encodeURIComponent(subject)}`;
+    await this.fetchJson<unknown>(brokerId, `${basePath}?permanent=false`, { method: 'DELETE' });
+    if (permanent) {
+      await this.fetchJson<unknown>(brokerId, `${basePath}?permanent=true`, { method: 'DELETE' });
+    }
+  }
+
+  public async setCompatibility(
+    brokerId: string,
+    subject: string,
+    compatibility: SchemaSubjectSummary['compatibility'],
+  ): Promise<void> {
+    await this.fetchJson<unknown>(
+      brokerId,
+      `/config/${encodeURIComponent(subject)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ compatibility }),
+      },
+    );
+  }
+
   private getRegistryConfig(brokerId: string) {
     const profile = this.store.getBroker(brokerId);
     if (!profile || profile.config.kind !== 'kafka') {
@@ -84,10 +124,13 @@ export class SchemaRegistryService {
     return cfg.schemaRegistry;
   }
 
-  private async fetchJson<T>(brokerId: string, apiPath: string): Promise<T> {
+  private async fetchJson<T>(brokerId: string, apiPath: string, init?: RequestInit): Promise<T> {
     const cfg = this.getRegistryConfig(brokerId);
     const base = cfg.url.replace(/\/+$/, '');
-    const headers: Record<string, string> = { Accept: 'application/vnd.schemaregistry.v1+json, application/json' };
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.schemaregistry.v1+json, application/json',
+      'Content-Type': 'application/vnd.schemaregistry.v1+json',
+    };
 
     if (cfg.username) {
       const password = this.store.resolveSecret(cfg.passwordRef) ?? '';
@@ -95,7 +138,8 @@ export class SchemaRegistryService {
     }
 
     const res = await fetch(`${base}${apiPath}`, {
-      headers,
+      ...init,
+      headers: { ...headers, ...(init?.headers ?? {}) },
       signal: AbortSignal.timeout(10_000),
     });
 
