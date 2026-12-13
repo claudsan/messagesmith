@@ -69,7 +69,12 @@ export async function diagnoseTcpEndpoint(
       });
       socket.on('error', (err) => {
         socket.destroy();
-        finish({ host, port, reachable: false, dnsResolvedIp, error: err.message });
+        const msg =
+          err.message ||
+          (err instanceof AggregateError && err.errors.length > 0
+            ? err.errors.map((e) => (e instanceof Error ? e.message : String(e))).join('; ')
+            : (err as NodeJS.ErrnoException).code || String(err));
+        finish({ host, port, reachable: false, dnsResolvedIp, error: msg || 'Connection refused' });
       });
     } else {
       const socket = net.createConnection({ host, port });
@@ -91,7 +96,12 @@ export async function diagnoseTcpEndpoint(
       });
       socket.on('error', (err) => {
         socket.destroy();
-        finish({ host, port, reachable: false, dnsResolvedIp, error: err.message });
+        const msg =
+          err.message ||
+          (err instanceof AggregateError && err.errors.length > 0
+            ? err.errors.map((e) => (e instanceof Error ? e.message : String(e))).join('; ')
+            : (err as NodeJS.ErrnoException).code || String(err));
+        finish({ host, port, reachable: false, dnsResolvedIp, error: msg || 'Connection refused' });
       });
     }
   });

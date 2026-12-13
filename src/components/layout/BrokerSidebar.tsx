@@ -1,4 +1,4 @@
-import { Plus, Plug, Unplug, Trash2, ShieldAlert } from 'lucide-react';
+import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import type { ConnectionStatus, EnvironmentTag } from '@shared/types';
 
@@ -88,14 +88,17 @@ export function BrokerSidebar() {
 
                 <div className="mt-1 truncate font-mono text-[11px] text-fg-muted">{endpoint}</div>
 
-                {status === 'error' && connError && (
-                  <div className="mt-1.5 truncate rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[10px] text-danger" title={connError}>
-                    {connError}
+                {status === 'error' && (
+                  <div
+                    className="mt-1.5 truncate rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[10px] text-danger"
+                    title={connError || 'Falha ao conectar'}
+                  >
+                    {connError || 'Falha ao conectar'}
                   </div>
                 )}
 
-                <div className="mt-2 flex items-center justify-between opacity-80 group-hover:opacity-100">
-                  <div className="flex items-center gap-1">
+                <div className="mt-2 flex items-center justify-between opacity-90 group-hover:opacity-100">
+                  <div className="flex items-center gap-1.5">
                     {status === 'connected' ? (
                       <button
                         type="button"
@@ -111,14 +114,19 @@ export function BrokerSidebar() {
                     ) : (
                       <button
                         type="button"
+                        disabled={status === 'connecting'}
                         onClick={(e) => {
                           e.stopPropagation();
                           void connectBroker(broker.id);
                         }}
-                        className="flex items-center gap-1 rounded bg-ok/15 px-2 py-0.5 text-[11px] text-ok hover:bg-ok/25"
+                        className="flex items-center gap-1 rounded bg-ok/15 px-2 py-0.5 text-[11px] text-ok hover:bg-ok/25 disabled:opacity-60"
                       >
-                        <Plug className="h-3 w-3" />
-                        Conectar
+                        {status === 'connecting' ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Plug className="h-3 w-3" />
+                        )}
+                        {status === 'connecting' ? 'Conectando...' : 'Conectar'}
                       </button>
                     )}
                     {broker.readOnlyMode && (
