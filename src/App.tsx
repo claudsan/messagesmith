@@ -8,6 +8,7 @@ import { NewConnectionModal } from '@/components/modals/NewConnectionModal';
 import { useAppStore } from '@/store/useAppStore';
 import logoDark from '@/assets/brand/logo-transparente.png';
 import logoLight from '@/assets/brand/logo-white.png';
+import faviconImg from '@/assets/brand/favicon.png';
 
 export function App() {
   const { t } = useTranslation();
@@ -17,6 +18,7 @@ export function App() {
     activeModule,
     brokers,
     activeBrokerId,
+    statuses,
     loadBrokers,
     setBrokerStatus,
     setFontSize,
@@ -58,12 +60,13 @@ export function App() {
   }, [loadBrokers, setBrokerStatus]);
 
   const activeBroker = brokers.find((b) => b.id === activeBrokerId && b.kind === activeModule);
+  const connectedCount = Object.values(statuses).filter((s) => s === 'connected').length;
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-shell text-fg">
       <TitleBar />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <BrokerSidebar />
 
         {activeBroker ? (
@@ -95,6 +98,25 @@ export function App() {
           </main>
         )}
       </div>
+
+      <footer className="flex h-7 shrink-0 items-center justify-between border-t border-line bg-panel px-3 font-mono text-[11px] text-fg-muted">
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5">
+            <span className={`h-2 w-2 rounded-full ${connectedCount > 0 ? 'bg-ok' : 'bg-fg-subtle'}`} />
+            {connectedCount} {connectedCount === 1 ? 'broker conectado' : 'brokers conectados'}
+          </span>
+          {activeBroker && (
+            <span className="hidden text-fg-subtle sm:inline">
+              • {activeBroker.name} ({activeBroker.kind})
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-fg-muted">
+          <img src={faviconImg} alt="MessageSmith" className="h-3.5 w-3.5 object-contain" />
+          <span>v{__APP_VERSION__}</span>
+        </div>
+      </footer>
 
       <NewConnectionModal />
     </div>
