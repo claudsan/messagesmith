@@ -82,9 +82,9 @@ export function VirtualMessageTable<T>({
 
   const getCellClass = (col: TableColumn<T>, isLast: boolean) => {
     const hasExplicitWidth = colWidths[col.key] !== undefined;
-    const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[120px] flex-1');
+    const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[360px] flex-1');
     const borderCls = isLast ? '' : 'border-r border-[color:var(--grid-line)]';
-    return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} truncate px-2`;
+    return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} whitespace-nowrap px-2`;
   };
 
   if (rows.length === 0) {
@@ -97,77 +97,79 @@ export function VirtualMessageTable<T>({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-shell">
-      {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
-      <div className="flex min-w-full items-stretch border-b border-[color:var(--grid-line)] bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-        {columns.map((col, idx) => (
+      <div className="min-w-max">
+        {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
+        <div className="flex items-stretch border-b border-[color:var(--grid-line)] bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+          {columns.map((col, idx) => (
+            <div
+              key={col.key}
+              style={getCellStyle(col)}
+              className={`relative flex items-center py-2 ${getCellClass(col, idx === columns.length - 1)} ${
+                col.align === 'right' ? 'justify-end' : 'justify-start'
+              }`}
+            >
+              <span>{col.header}</span>
+              {idx < columns.length - 1 && (
+                <div
+                  onMouseDown={(e) => startResize(e, col)}
+                  onDoubleClick={() => resetColumn(col)}
+                  title="Arraste para redimensionar (duplo clique para resetar)"
+                  className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize rounded hover:bg-brand/70"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Corpo virtualizado */}
+        <div ref={parentRef} className={`${heightClass} overflow-y-auto`}>
           <div
-            key={col.key}
-            style={getCellStyle(col)}
-            className={`relative flex items-center py-2 ${getCellClass(col, idx === columns.length - 1)} ${
-              col.align === 'right' ? 'justify-end' : 'justify-start'
-            }`}
+            style={{
+              height: `${virtualizer.getTotalSize()}px`,
+              width: '100%',
+              position: 'relative',
+            }}
           >
-            <span className="truncate">{col.header}</span>
-            {idx < columns.length - 1 && (
-              <div
-                onMouseDown={(e) => startResize(e, col)}
-                onDoubleClick={() => resetColumn(col)}
-                title="Arraste para redimensionar (duplo clique para resetar)"
-                className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize rounded hover:bg-brand/70"
-              />
-            )}
+            {virtualizer.getVirtualItems().map((vRow) => {
+              const row = rows[vRow.index];
+              const rowKey = getKey(row, vRow.index);
+              const isSelected = selectedKey === rowKey;
+
+              return (
+                <div
+                  key={rowKey}
+                  onClick={() => onSelect?.(row)}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${vRow.size}px`,
+                    transform: `translateY(${vRow.start}px)`,
+                  }}
+                  className={`flex cursor-pointer items-stretch border-b border-[color:var(--grid-line)] font-mono text-xs transition-colors ${
+                    isSelected
+                      ? 'bg-brand-soft text-fg'
+                      : vRow.index % 2 === 0
+                        ? 'bg-shell text-fg hover:bg-hover/60'
+                        : 'bg-panel/40 text-fg hover:bg-hover/60'
+                  }`}
+                >
+                  {columns.map((col, idx) => (
+                    <div
+                      key={col.key}
+                      style={getCellStyle(col)}
+                      className={`flex items-center ${getCellClass(col, idx === columns.length - 1)} ${
+                        col.align === 'right' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      <span>{col.render(row)}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
-
-      {/* Corpo virtualizado */}
-      <div ref={parentRef} className={`${heightClass} min-w-full overflow-y-auto`}>
-        <div
-          style={{
-            height: `${virtualizer.getTotalSize()}px`,
-            width: '100%',
-            position: 'relative',
-          }}
-        >
-          {virtualizer.getVirtualItems().map((vRow) => {
-            const row = rows[vRow.index];
-            const rowKey = getKey(row, vRow.index);
-            const isSelected = selectedKey === rowKey;
-
-            return (
-              <div
-                key={rowKey}
-                onClick={() => onSelect?.(row)}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: `${vRow.size}px`,
-                  transform: `translateY(${vRow.start}px)`,
-                }}
-                className={`flex cursor-pointer items-stretch border-b border-[color:var(--grid-line)] font-mono text-xs transition-colors ${
-                  isSelected
-                    ? 'bg-brand-soft text-fg'
-                    : vRow.index % 2 === 0
-                      ? 'bg-shell text-fg hover:bg-hover/60'
-                      : 'bg-panel/40 text-fg hover:bg-hover/60'
-                }`}
-              >
-                {columns.map((col, idx) => (
-                  <div
-                    key={col.key}
-                    style={getCellStyle(col)}
-                    className={`flex items-center ${getCellClass(col, idx === columns.length - 1)} ${
-                      col.align === 'right' ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    <span className="truncate">{col.render(row)}</span>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
         </div>
       </div>
     </div>
