@@ -1,9 +1,11 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 export interface TableColumn<T> {
   key: string;
   header: string;
+  defaultWidth?: number;
+  minWidth?: number;
   widthClass?: string;
   align?: 'left' | 'right';
   render: (row: T) => ReactNode;
@@ -27,6 +29,13 @@ export function VirtualMessageTable<T>({
   heightClass?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const [colWidths, setColWidths] = useState<Record<string, number>>(() => {
+    const initial: Record<string, number> = {};
+    for (const col of columns) {
+      if (col.defaultWidth !== undefined) initial[col.key] = col.defaultWidth;
+    }
+    return initial;
+  });
 
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -34,6 +43,48 @@ export function VirtualMessageTable<T>({
     estimateSize: () => 34,
     overscan: 10,
   });
+
+  const startResize = (e: MouseEvent, col: TableColumn<T>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const headerEl = (e.currentTarget as HTMLElement).parentElement;
+    const startWidth = colWidths[col.key] ?? headerEl?.getBoundingClientRect().width ?? 120;
+    const startX = e.clientX;
+    const minW = col.minWidth ?? 48;
+
+    const onMove = (moveEv: globalThis.MouseEvent) => {
+      const next = Math.max(minW, Math.round(startWidth + (moveEv.clientX - startX)));
+      setColWidths((prev) => ({ ...prev, [col.key]: next }));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const resetColumn = (col: TableColumn<T>) => {
+    setColWidths((prev) => {
+      const next = { ...prev };
+      if (col.defaultWidth !== undefined) next[col.key] = col.defaultWidth;
+      else delete next[col.key];
+      return next;
+    });
+  };
+
+  const getCellStyle = (col: TableColumn<T>) => {
+    const w = colWidths[col.key];
+    return w !== undefined ? { width: `${w}px`, minWidth: `${w}px`, maxWidth: `${w}px` } : undefined;
+  };
+
+  const getCellClass = (col: TableColumn<T>) => {
+    const hasExplicitWidth = colWidths[col.key] !== undefined;
+    const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[120px] flex-1');
+    return `${widthCls} ${col.align === 'right' ? 'text-right' : 'text-left'} truncate px-2`;
+  };
 
   if (rows.length === 0) {
     return (
@@ -44,23 +95,32 @@ export function VirtualMessageTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-shell">
-      {/* Cabeçalho fixo da tabela */}
-      <div className="flex items-center border-b border-line bg-elevated px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
-        {columns.map((col) => (
+    <div className="overflow-x-auto rounded-lg border border-line bg-shell">
+      {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
+      <div className="flex min-w-full items-center border-b border-line bg-elevated px-2 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+        {columns.map((col, idx) => (
           <div
             key={col.key}
-            className={`${col.widthClass ?? 'flex-1'} ${
-              col.align === 'right' ? 'text-right' : 'text-left'
-            } truncate px-1.5`}
+            style={getCellStyle(col)}
+            className={`relative flex items-center ${getCellClass(col)} ${
+              col.align === 'right' ? 'justify-end' : 'justify-start'
+            }`}
           >
-            {col.header}
+            <span className="truncate">{col.header}</span>
+            {idx < columns.length - 1 && (
+              <div
+                onMouseDown={(e) => startResize(e, col)}
+                onDoubleClick={() => resetColumn(col)}
+                title="Arraste para redimensionar (duplo clique para resetar)"
+                className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize rounded hover:bg-brand/70"
+              />
+            )}
           </div>
         ))}
       </div>
 
       {/* Corpo virtualizado */}
-      <div ref={parentRef} className={`${heightClass} overflow-y-auto`}>
+      <div ref={parentRef} className={`${heightClass} min-w-full overflow-y-auto`}>
         <div
           style={{
             height: `${virtualizer.getTotalSize()}px`,
@@ -85,7 +145,7 @@ export function VirtualMessageTable<T>({
                   height: `${vRow.size}px`,
                   transform: `translateY(${vRow.start}px)`,
                 }}
-                className={`flex cursor-pointer items-center border-b border-line/60 px-3 font-mono text-xs transition-colors ${
+                className={`flex cursor-pointer items-center border-b border-line/60 px-2 font-mono text-xs transition-colors ${
                   isSelected
                     ? 'bg-brand-soft text-fg'
                     : vRow.index % 2 === 0
@@ -94,12 +154,7 @@ export function VirtualMessageTable<T>({
                 }`}
               >
                 {columns.map((col) => (
-                  <div
-                    key={col.key}
-                    className={`${col.widthClass ?? 'flex-1'} ${
-                      col.align === 'right' ? 'text-right' : 'text-left'
-                    } truncate px-1.5`}
-                  >
+                  <div key={col.key} style={getCellStyle(col)} className={getCellClass(col)}>
                     {col.render(row)}
                   </div>
                 ))}

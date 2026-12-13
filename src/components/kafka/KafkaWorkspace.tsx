@@ -1077,19 +1077,19 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       {
                         key: 'partition',
                         header: 'Part',
-                        widthClass: 'w-14 shrink-0',
+                        defaultWidth: 64,
                         render: (m) => <span className="text-info">p{m.partition}</span>,
                       },
                       {
                         key: 'offset',
                         header: 'Offset',
-                        widthClass: 'w-20 shrink-0',
+                        defaultWidth: 88,
                         render: (m) => m.offset,
                       },
                       {
                         key: 'key',
                         header: 'Key',
-                        widthClass: 'w-28 shrink-0',
+                        defaultWidth: 130,
                         render: (m) => (
                           <span className="text-fg-muted">
                             {m.key === null ? '<null>' : m.key || '""'}
@@ -1099,7 +1099,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       {
                         key: 'value',
                         header: 'Payload',
-                        widthClass: 'min-w-0 flex-1',
+                        widthClass: 'min-w-[160px] flex-1',
                         render: (m) => (
                           <span className="text-fg">
                             {m.value === null ? '<null>' : m.value.replace(/\s+/g, ' ')}
@@ -1109,14 +1109,14 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       {
                         key: 'size',
                         header: 'Size',
-                        widthClass: 'w-16 shrink-0',
+                        defaultWidth: 72,
                         align: 'right',
                         render: (m) => <span className="text-fg-muted">{m.rawSizeBytes}B</span>,
                       },
                       {
                         key: 'ts',
                         header: 'Hora',
-                        widthClass: 'w-24 shrink-0',
+                        defaultWidth: 96,
                         align: 'right',
                         render: (m) => (
                           <span className="text-fg-muted">
