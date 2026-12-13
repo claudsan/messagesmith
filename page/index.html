@@ -4,10 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MessageSmith — Local Kafka &amp; RabbitMQ Forge</title>
+    <meta
+      name="description"
+      content="MessageSmith is an open-source, local-first desktop forge for Apache Kafka and RabbitMQ. Built by devs, for devs."
+    />
+    <meta property="og:title" content="MessageSmith — Local Kafka & RabbitMQ Forge" />
+    <meta property="og:image" content="assets/screenshots/01-kafka-topics-messages.png" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- 1. Navbar -->
     <header class="navbar">
       <div class="container navbar-inner">
         <a href="#" class="brand-link">
@@ -16,281 +23,271 @@
         </a>
 
         <nav class="nav-links">
-          <a href="#origin" data-i18n="nav.origin">Origin</a>
-          <a href="#capabilities" data-i18n="nav.capabilities">Capabilities</a>
-          <a href="#ecosystem" class="nav-sibling" data-i18n="nav.ecosystem">⚡ Sibling Apps</a>
+          <a href="#story" data-i18n="nav.story">The Origin</a>
+          <a href="#screenshots" data-i18n="nav.screens">Screenshots</a>
+          <a href="#features" data-i18n="nav.features">Features</a>
+          <a href="#family" class="nav-sibling" data-i18n="nav.family">⚡ Smith Family</a>
           <a href="#quickstart" data-i18n="nav.quickstart">Quick Start</a>
-          <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
         </nav>
 
         <div class="nav-actions">
           <select id="lang-select" class="select-lang" aria-label="Language">
-            <option value="en">EN-US</option>
-            <option value="pt-BR">PT-BR</option>
-            <option value="es-ES">ES-ES</option>
+            <option value="en">🇺🇸 EN</option>
+            <option value="pt-BR">🇧🇷 PT</option>
+            <option value="es-ES">🇪🇸 ES</option>
           </select>
-          <button id="theme-toggle" type="button" class="btn" aria-label="Toggle theme">Theme</button>
-          <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn btn-primary">
-            GitHub
-          </a>
+          <button id="theme-toggle" type="button" class="btn" aria-label="Toggle theme">☀</button>
+          <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn btn-primary">GitHub</a>
         </div>
       </div>
     </header>
 
     <main>
+      <!-- 2. Hero + carrossel de screenshots reais -->
       <section class="hero">
         <div class="container">
-          <span class="badge mono" data-i18n="hero.badge">100% OPEN SOURCE • LOCAL-FIRST • NO DOCKER</span>
-          <h1 data-i18n="hero.title">One Native Desktop Forge for Apache Kafka &amp; RabbitMQ</h1>
-          <p data-i18n="hero.subtitle">
-            Inspect topics and queues, stream live messages, replay dead-letters safely, manage schemas and ACLs —
-            completely offline, encrypted locally, and built by devs for devs.
+          <span class="badge mono" data-i18n="hero.badge">100% OPEN SOURCE • LOCAL-FIRST • FROM DEV TO DEV</span>
+          <h1 data-i18n="hero.title">One native workbench for <span class="accent">Kafka &amp; RabbitMQ</span>. No more juggling four tools at 2 a.m.</h1>
+          <p class="lead" data-i18n="hero.subtitle">
+            Inspect topics and queues, peek messages without losing them, replay dead-letters with a dry run and see your
+            topology — in a single desktop app that runs on your machine and keeps your credentials there.
           </p>
           <div class="hero-cta">
-            <a href="#quickstart" class="btn btn-primary" data-i18n="hero.ctaStart">Get Started Locally</a>
-            <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn" data-i18n="hero.ctaRepo">
-              Explore Source on GitHub
-            </a>
+            <a href="#quickstart" class="btn btn-primary btn-lg" data-i18n="hero.ctaStart">Get Started Locally</a>
+            <a href="#story" class="btn btn-lg" data-i18n="hero.ctaStory">☕ Read how it was born</a>
+          </div>
+          <div class="hero-stats">
+            <span class="stat-pill"><strong>2</strong> brokers</span>
+            <span class="stat-pill"><strong>1</strong> app</span>
+            <span class="stat-pill"><strong>0</strong> Docker</span>
+            <span class="stat-pill"><strong>0</strong> telemetry</span>
+            <span class="stat-pill"><strong>3</strong> languages</span>
           </div>
 
-          <!-- Interactive App UI Preview -->
-          <div class="preview-tabs">
-            <button type="button" class="preview-tab active" data-preview="kafka">Apache Kafka — Topics &amp; JSON</button>
-            <button type="button" class="preview-tab" data-preview="rabbit">RabbitMQ — Safe Peek &amp; Forecast</button>
-          </div>
+          <div class="carousel-wrapper" id="screenshots">
+            <span class="section-eyebrow" data-i18n="car.eyebrow">📸 REAL APPLICATION INTERFACE</span>
 
-          <div class="app-frame">
-            <div class="app-titlebar mono">
-              <span>MessageSmith — Local Kafka &amp; RabbitMQ Forge</span>
-              <span>PT-BR | EN | ES • A- 15px A+</span>
+            <div class="carousel-tabs" role="tablist">
+              <button type="button" class="carousel-tab active" data-slide-tab="0"><span class="carousel-tab-num">01 • KAFKA</span><span class="carousel-tab-title" data-i18n="car.t1">Topics &amp; Messages</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="1"><span class="carousel-tab-num">02 • KAFKA</span><span class="carousel-tab-title" data-i18n="car.t2">Cluster Overview</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="2"><span class="carousel-tab-num">03 • KAFKA</span><span class="carousel-tab-title" data-i18n="car.t3">Brokers Overview</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="3"><span class="carousel-tab-num">04 • KAFKA</span><span class="carousel-tab-title" data-i18n="car.t4">Consumers &amp; Lag</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="4"><span class="carousel-tab-num">05 • KAFKA</span><span class="carousel-tab-title" data-i18n="car.t5">Schema Registry</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="5"><span class="carousel-tab-num">06 • RABBITMQ</span><span class="carousel-tab-title" data-i18n="car.t6">Safe Peek &amp; Publish</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="6"><span class="carousel-tab-num">07 • RABBITMQ</span><span class="carousel-tab-title" data-i18n="car.t7">DLQ Replay</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="7"><span class="carousel-tab-num">08 • RABBITMQ</span><span class="carousel-tab-title" data-i18n="car.t8">Topology Graph</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="8"><span class="carousel-tab-num">09 • RABBITMQ</span><span class="carousel-tab-title" data-i18n="car.t9">Health &amp; Drain Forecast</span></button>
+              <button type="button" class="carousel-tab" data-slide-tab="9"><span class="carousel-tab-num">10 • THEME</span><span class="carousel-tab-title" data-i18n="car.t10">Light Forge</span></button>
             </div>
-            <div class="app-body">
-              <aside class="app-sidebar">
-                <div class="profile-item active">
-                  <strong>● Local Kafka</strong> <span class="mono" style="color:var(--accent-purple)">[KAFKA]</span>
-                  <div class="mono" style="color:var(--text-secondary)">localhost:9092</div>
-                </div>
-                <div class="profile-item">
-                  <strong>● Rabbit Local</strong> <span class="mono" style="color:var(--accent-cyan)">[RABBITMQ]</span>
-                  <div class="mono" style="color:var(--text-secondary)">amqp://localhost:5672</div>
-                </div>
-              </aside>
-              <div class="app-main" id="preview-kafka">
-                <div class="app-tabs mono">
-                  <span>Cluster Overview</span>
-                  <span>Brokers</span>
-                  <span class="tab-on">Topics &amp; Messages</span>
-                  <span>Consumers &amp; Offsets</span>
-                  <span>Schema Registry</span>
-                  <span>ksqlDB</span>
-                </div>
-                <table class="app-table mono">
-                  <thead>
-                    <tr>
-                      <th>Part</th>
-                      <th>Offset</th>
-                      <th>Key</th>
-                      <th>Payload</th>
-                      <th>Size</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style="color:#06b6d4">p9</td>
-                      <td>357945</td>
-                      <td>"ord_984"</td>
-                      <td>{"event":"order.completed","amount":249.9,"currency":"BRL"}</td>
-                      <td>85B</td>
-                    </tr>
-                    <tr>
-                      <td style="color:#06b6d4">p9</td>
-                      <td>357946</td>
-                      <td>"ord_985"</td>
-                      <td>{"event":"payment.captured","method":"pix","status":"ok"}</td>
-                      <td>79B</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="app-json mono">
-                  <div><span style="color:#64748b">1</span> <span style="color:#facc15">{</span></div>
-                  <div><span style="color:#64748b">2</span>   <span style="color:#38bdf8">"event"</span>: <span style="color:#4ade80">"order.completed"</span>,</div>
-                  <div><span style="color:#64748b">3</span>   <span style="color:#38bdf8">"amount"</span>: <span style="color:#fcd34d">249.9</span>,</div>
-                  <div><span style="color:#64748b">4</span>   <span style="color:#38bdf8">"currency"</span>: <span style="color:#4ade80">"BRL"</span></div>
-                  <div><span style="color:#64748b">5</span> <span style="color:#facc15">}</span></div>
-                </div>
-              </div>
 
-              <div class="app-main" id="preview-rabbit" style="display:none">
-                <div class="app-tabs mono">
-                  <span class="tab-on">Queues &amp; Streams (Safe Peek)</span>
-                  <span>Search &amp; DLQ Replay</span>
-                  <span>Live Spy</span>
-                  <span>Topology &amp; Bindings</span>
-                  <span>Health &amp; Drain Forecast</span>
-                </div>
-                <table class="app-table mono">
-                  <thead>
-                    <tr>
-                      <th>Exchange</th>
-                      <th>Routing Key</th>
-                      <th>Payload</th>
-                      <th>Size</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style="color:#8b5cf6">orders.dlx</td>
-                      <td>orders.retry</td>
-                      <td>{"orderId":"ord_984","reason":"timeout","x_death":2}</td>
-                      <td>92B</td>
-                    </tr>
-                    <tr>
-                      <td style="color:#8b5cf6">(default)</td>
-                      <td>payments.queue</td>
-                      <td>{"txId":"tx_pix_984","status":"settled"}</td>
-                      <td>64B</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="app-json mono">
-                  <div><span style="color:#64748b">1</span> <span style="color:#facc15">{</span></div>
-                  <div><span style="color:#64748b">2</span>   <span style="color:#38bdf8">"orderId"</span>: <span style="color:#4ade80">"ord_984"</span>,</div>
-                  <div><span style="color:#64748b">3</span>   <span style="color:#38bdf8">"x_death"</span>: <span style="color:#fcd34d">2</span></div>
-                  <div><span style="color:#64748b">4</span> <span style="color:#facc15">}</span></div>
-                </div>
+            <div class="carousel-stage" id="carousel-stage">
+              <div class="carousel-window-bar">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span id="carousel-window-title">MessageSmith — Topics &amp; Messages</span>
               </div>
-            </div>
-            <div class="app-statusbar mono">
-              <span>● 2 brokers connected</span>
-              <span>MessageSmith v0.1.0</span>
+              <div class="carousel-viewport">
+                <button type="button" class="carousel-nav-btn prev" id="carousel-prev" aria-label="Previous">❮</button>
+                <button type="button" class="carousel-nav-btn next" id="carousel-next" aria-label="Next">❯</button>
+                <div class="carousel-slide active"><img src="assets/screenshots/01-kafka-topics-messages.png" alt="Kafka topics and messages" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/02-kafka-cluster-overview.png" alt="Kafka cluster overview" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/03-kafka-brokers.png" alt="Kafka brokers overview" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/04-kafka-consumers.png" alt="Kafka consumer groups and offsets" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/05-kafka-schema-registry.png" alt="Kafka schema registry" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/06-rabbit-safe-peek.png" alt="RabbitMQ safe peek" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/07-rabbit-dlq-replay.png" alt="RabbitMQ DLQ replay" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/08-rabbit-topology.png" alt="RabbitMQ topology graph" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/09-rabbit-health.png" alt="RabbitMQ health and drain forecast" loading="lazy" /></div>
+                <div class="carousel-slide"><img src="assets/screenshots/10-kafka-light-theme.png" alt="Light Forge theme" loading="lazy" /></div>
+              </div>
+              <div class="carousel-caption-bar">
+                <div id="carousel-caption" class="carousel-caption-text"></div>
+                <div class="carousel-dots" id="carousel-dots"></div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="origin" class="section">
+      <!-- 3. Storytelling: a origem -->
+      <section id="story" class="section">
         <div class="container">
-          <h2 data-i18n="origin.title">The Origin: Built by Devs, for Devs</h2>
-          <p class="section-sub" data-i18n="origin.subtitle">
-            Debugging distributed messaging shouldn't require two heavy apps, extra Docker containers, or fragile CLI scripts.
-          </p>
-          <div class="grid-2">
-            <div class="card">
-              <h3 data-i18n="origin.c1Title">The Split-Tool Tax</h3>
-              <p data-i18n="origin.c1Desc">
-                One Java desktop client just for Kafka, another browser tab for RabbitMQ Management, and endless terminal one-liners.
-              </p>
+          <div class="section-header">
+            <span class="section-eyebrow" data-i18n="story.eyebrow">☕ FROM DEV TO DEV</span>
+            <h2 data-i18n="story.title">Born at 2 a.m., in front of a dead-letter queue with 3,000 messages</h2>
+            <p data-i18n="story.desc">
+              MessageSmith wasn't born in a planning meeting. It was born on an on-call night, juggling four tools to answer
+              one simple question: what is wrong with these messages?
+            </p>
+          </div>
+
+          <div class="timeline">
+            <div class="timeline-item">
+              <span class="timeline-time">02:13</span>
+              <h3 data-i18n="story.s1t">The alert</h3>
+              <p data-i18n="story.s1d"></p>
             </div>
-            <div class="card">
-              <h3 data-i18n="origin.c2Title">Safe, Local-First Debugging</h3>
-              <p data-i18n="origin.c2Desc">
-                Safe Peek (ack_requeue_true) without losing RabbitMQ messages, JSON Data Masking, and OS-level safeStorage encryption.
-              </p>
+            <div class="timeline-item">
+              <span class="timeline-time">02:20</span>
+              <h3 data-i18n="story.s2t">The tab maze</h3>
+              <p data-i18n="story.s2d"></p>
+            </div>
+            <div class="timeline-item">
+              <span class="timeline-time">02:41</span>
+              <h3 data-i18n="story.s3t">The scary button</h3>
+              <p data-i18n="story.s3d"></p>
+            </div>
+            <div class="timeline-item">
+              <span class="timeline-time">03:30</span>
+              <h3 data-i18n="story.s4t">The replay script</h3>
+              <p data-i18n="story.s4d"></p>
+            </div>
+            <div class="timeline-item last">
+              <span class="timeline-time" data-i18n="story.s5time">THE NEXT MORNING</span>
+              <h3 data-i18n="story.s5t">The forge is lit</h3>
+              <p data-i18n="story.s5d"></p>
             </div>
           </div>
+
+          <div class="story-grid">
+            <div class="story-card pain">
+              <h3 data-i18n="story.painTitle">❌ The old way (split tools &amp; scripts)</h3>
+              <ul class="story-list">
+                <li><span>•</span><span data-i18n="story.pain1"></span></li>
+                <li><span>•</span><span data-i18n="story.pain2"></span></li>
+                <li><span>•</span><span data-i18n="story.pain3"></span></li>
+                <li><span>•</span><span data-i18n="story.pain4"></span></li>
+              </ul>
+            </div>
+            <div class="story-card forge">
+              <h3 data-i18n="story.forgeTitle">🔥 The MessageSmith way</h3>
+              <ul class="story-list">
+                <li><span>✓</span><span data-i18n="story.forge1"></span></li>
+                <li><span>✓</span><span data-i18n="story.forge2"></span></li>
+                <li><span>✓</span><span data-i18n="story.forge3"></span></li>
+                <li><span>✓</span><span data-i18n="story.forge4"></span></li>
+              </ul>
+            </div>
+          </div>
+
+          <blockquote class="story-quote">
+            <span data-i18n="story.quote"></span>
+            <cite data-i18n="story.quoteBy">— claudsan, creator of the *Smith family</cite>
+          </blockquote>
         </div>
       </section>
 
-      <section id="capabilities" class="section">
+      <!-- 4. Recursos -->
+      <section id="features" class="section">
         <div class="container">
-          <h2 data-i18n="cap.title">Unified Capabilities</h2>
-          <p class="section-sub" data-i18n="cap.subtitle">
-            Switch between Kafka and RabbitMQ profiles from a single sidebar with edge-to-edge resizable workbench panels.
-          </p>
+          <div class="section-header">
+            <span class="section-eyebrow" data-i18n="feat.eyebrow">🚀 MAIN FEATURES</span>
+            <h2 data-i18n="feat.title">Everything you used to open four tools for</h2>
+            <p data-i18n="feat.subtitle">All profiles in a single sidebar, identified by type. Resizable edge-to-edge panels and tables.</p>
+          </div>
           <div class="grid-3">
             <div class="card">
-              <h3>Apache Kafka</h3>
+              <h3>Apache Kafka <span class="tag kafka">KAFKA</span></h3>
               <ul>
-                <li data-i18n="cap.k1">Cluster Overview &amp; Brokers (Log Dirs, live Settings)</li>
-                <li data-i18n="cap.k2">Virtualized message table with JSON/HEX &amp; Data Masking</li>
-                <li data-i18n="cap.k3">Producer with null keys, batch up to 500k &amp; dynamic tokens</li>
-                <li data-i18n="cap.k4">Consumers, ACLs, Schema Registry, Connect &amp; ksqlDB</li>
+                <li data-i18n="feat.k1">Cluster Overview &amp; Brokers (log dirs, live dynamic settings)</li>
+                <li data-i18n="feat.k2">Virtualized message table with resizable columns, JSON highlighting &amp; data masking</li>
+                <li data-i18n="feat.k3">Producer with real null keys, headers, batches up to 500k &amp; dynamic tokens</li>
+                <li data-i18n="feat.k4">Consumer groups, lag &amp; offset reset</li>
+                <li data-i18n="feat.k5">ACLs, Schema Registry, Kafka Connect &amp; ksqlDB</li>
               </ul>
             </div>
             <div class="card">
-              <h3>RabbitMQ</h3>
+              <h3>RabbitMQ <span class="tag rabbit">RABBITMQ</span></h3>
               <ul>
-                <li data-i18n="cap.r1">Create, purge &amp; delete queues (classic, quorum, stream)</li>
-                <li data-i18n="cap.r2">Safe Peek &amp; Live Spy without losing or reordering messages</li>
-                <li data-i18n="cap.r3">DLQ grouping (x-death) &amp; throttled Replay with Dry Run</li>
-                <li data-i18n="cap.r4">SVG Topology Graph, Health Report &amp; Drain Forecast</li>
+                <li data-i18n="feat.r1">Create, purge &amp; delete queues (classic, quorum, stream)</li>
+                <li data-i18n="feat.r2">Safe Peek (requeue) &amp; Live Spy without losing messages</li>
+                <li data-i18n="feat.r3">Publish messages to any exchange or queue</li>
+                <li data-i18n="feat.r4">DLQ grouping by x-death with throttled replay &amp; dry run</li>
+                <li data-i18n="feat.r5">SVG topology graph, health report &amp; drain forecast</li>
               </ul>
             </div>
             <div class="card">
-              <h3 data-i18n="cap.uTitle">Desktop &amp; Automation</h3>
+              <h3 data-i18n="feat.dTitle">Desktop &amp; Automation <span class="tag desktop">DESKTOP</span></h3>
               <ul>
-                <li data-i18n="cap.u1">Dark Forge &amp; Light Forge themes + adjustable font size</li>
-                <li data-i18n="cap.u2">Multilingual UI (EN-US, PT-BR, ES-ES)</li>
-                <li data-i18n="cap.u3">DNS/TCP/TLS network diagnostics &amp; portable mode</li>
-                <li data-i18n="cap.u4">Loopback-only local automation API &amp; CLI</li>
+                <li data-i18n="feat.d1">Dark Forge &amp; Light Forge themes + adjustable font size</li>
+                <li data-i18n="feat.d2">UI in English, Portuguese &amp; Spanish</li>
+                <li data-i18n="feat.d3">Credentials encrypted by the OS (Electron safeStorage)</li>
+                <li data-i18n="feat.d4">DNS/TCP/TLS network diagnostics &amp; portable mode</li>
+                <li data-i18n="feat.d5">Loopback-only automation API &amp; CLI</li>
               </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="ecosystem" class="section">
+      <!-- 5. Família *Smith -->
+      <section id="family" class="section">
         <div class="container">
-          <h2 data-i18n="eco.title">The *Smith Ecosystem — Sibling Apps</h2>
-          <p class="section-sub" data-i18n="eco.subtitle">
-            Part of a 100% open-source, offline-first suite of native desktop developer tools.
-          </p>
-          <div class="grid-2">
-            <div class="card">
-              <h3>⚡ Hooksmith</h3>
-              <p data-i18n="eco.hookDesc">
-                Local API &amp; Webhook Forge — intercept HTTP/HTTPS traffic, mock responses with zero-config SSL, trigger async callbacks, and replay requests offline.
-              </p>
-              <a href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer" class="btn">
-                claudsan.github.io/hooksmith →
-              </a>
-            </div>
-            <div class="card">
-              <h3>⚡ LoadSmith</h3>
-              <p data-i18n="eco.loadDesc">
-                Local Load &amp; Stress Testing Forge — benchmark HTTP APIs and endpoints with real-time latency percentiles and throughput charts without cloud lock-in.
-              </p>
-              <a href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer" class="btn">
-                claudsan.github.io/loadsmith →
-              </a>
+          <div class="section-header">
+            <span class="section-eyebrow" data-i18n="fam.eyebrow">⚡ THE *SMITH FAMILY</span>
+            <h2 data-i18n="fam.title">Same forge, same philosophy: local-first tools from dev to dev</h2>
+            <p data-i18n="fam.subtitle">
+              If the tool doesn't exist the way a developer needs it, we forge it. Meet the siblings of MessageSmith.
+            </p>
+          </div>
+          <div class="family-grid">
+            <a class="family-card" href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer">
+              <div class="family-logo"><img src="assets/hooksmith-logo.png" alt="Hooksmith" /></div>
+              <h3>Hooksmith</h3>
+              <span class="family-role" data-i18n="fam.hookRole">HTTP • WEBHOOKS • MOCKS</span>
+              <p data-i18n="fam.hookDesc"></p>
+              <span class="family-link">claudsan.github.io/hooksmith →</span>
+            </a>
+            <a class="family-card" href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer">
+              <div class="family-logo"><img src="assets/loadsmith-logo.png" alt="LoadSmith" /></div>
+              <h3>LoadSmith</h3>
+              <span class="family-role" data-i18n="fam.loadRole">LOAD • STRESS • BENCHMARK</span>
+              <p data-i18n="fam.loadDesc"></p>
+              <span class="family-link">claudsan.github.io/loadsmith →</span>
+            </a>
+            <div class="family-card current">
+              <div class="family-logo"><img class="family-self-logo" src="assets/logo-transparente.png" alt="MessageSmith" /></div>
+              <h3>MessageSmith</h3>
+              <span class="family-role" data-i18n="fam.msgRole">KAFKA • RABBITMQ • DLQ</span>
+              <p data-i18n="fam.msgDesc"></p>
+              <span class="family-link" data-i18n="fam.here">📍 You are here</span>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- 6. Quick start -->
       <section id="quickstart" class="section">
         <div class="container">
-          <h2 data-i18n="qs.title">Quick Start &amp; Local CLI</h2>
-          <p class="section-sub" data-i18n="qs.subtitle">Run from source in seconds with Node.js 22+.</p>
-          <div class="code-block mono">
-            <pre>git clone https://github.com/claudsan/messagesmith.git
-cd messagesmith
-npm install
-npm test &amp;&amp; npm run dev</pre>
+          <div class="section-header">
+            <span class="section-eyebrow" data-i18n="qs.eyebrow">🛠 QUICK START</span>
+            <h2 data-i18n="qs.title">Up and running in under a minute</h2>
+            <p data-i18n="qs.subtitle">Node.js 22+ is all you need. No Docker, no account, no cloud.</p>
           </div>
-        </div>
-      </section>
-
-      <section id="privacy" class="section">
-        <div class="container">
-          <h2 data-i18n="priv.title">100% Local &amp; Open Source</h2>
-          <p class="section-sub" data-i18n="priv.subtitle">
-            Zero telemetry, zero cloud relays. All broker credentials are encrypted locally via Electron safeStorage.
-          </p>
+          <div class="code-block mono">
+            <div class="code-block-bar">terminal</div>
+<pre><span class="p">$</span> git clone https://github.com/claudsan/messagesmith.git
+<span class="p">$</span> cd messagesmith
+<span class="p">$</span> npm install
+<span class="p">$</span> npm run dev        <span class="c"># Electron + Vite (hot reload)</span>
+<span class="p">$</span> npm run dist       <span class="c"># native installer (Windows / macOS / Linux)</span></pre>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
       <div class="container footer-inner">
-        <span>MessageSmith v0.1.0 — MIT License</span>
+        <span>MessageSmith v0.1.0 — MIT License • <span data-i18n="footer.privacy">Zero telemetry. Your data never leaves your machine.</span></span>
         <span>
-          Sibling Apps:
+          <span data-i18n="footer.siblings">Sibling apps:</span>
           <a href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer">Hooksmith</a> •
-          <a href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer">LoadSmith</a>
+          <a href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer">LoadSmith</a> •
+          <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer">GitHub</a>
         </span>
       </div>
     </footer>
+
+    <div class="lightbox" id="lightbox"><img id="lightbox-img" alt="Screenshot" /></div>
 
     <script src="app.js"></script>
   </body>
