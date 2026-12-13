@@ -859,7 +859,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'topics' && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
               <div className="rounded-xl border border-line bg-panel p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tópicos</h3>
@@ -964,7 +964,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 )}
               </div>
 
-              <div className="space-y-4 lg:col-span-2">
+              <div className="space-y-4 xl:col-span-2">
                 {selectedTopic && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5">
                     <span className="font-mono text-xs font-semibold text-fg">{selectedTopic}</span>

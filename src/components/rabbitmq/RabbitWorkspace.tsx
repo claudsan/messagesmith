@@ -329,7 +329,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {rabbitTab === 'queues' && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
               <div className="rounded-xl border border-line bg-panel p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
@@ -344,18 +344,18 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                <div className="mb-3 flex gap-1.5">
+                <div className="mb-3 flex flex-wrap gap-1.5">
                   <input
                     type="text"
                     value={newQueueName}
                     onChange={(e) => setNewQueueName(e.target.value)}
                     placeholder="nova-fila"
-                    className="min-w-0 flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                    className="min-w-[110px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
                   />
                   <select
                     value={newQueueType}
                     onChange={(e) => setNewQueueType(e.target.value as 'classic' | 'quorum' | 'stream')}
-                    className="rounded-lg border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
+                    className="shrink-0 rounded-lg border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
                   >
                     <option value="classic">classic</option>
                     <option value="quorum">quorum</option>
@@ -365,7 +365,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                     type="button"
                     onClick={() => void handleCreateQueue()}
                     title="Criar fila"
-                    className="flex items-center rounded-lg bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-hover"
+                    className="flex shrink-0 items-center rounded-lg bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-hover"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -417,7 +417,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-4 lg:col-span-2">
+              <div className="rounded-xl border border-line bg-panel p-4 xl:col-span-2">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <input
                     type="text"
@@ -629,21 +629,21 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
           {rabbitTab === 'topology' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-panel p-4 text-xs lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-panel p-4 text-xs xl:grid-cols-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={newExName}
                     onChange={(e) => setNewExName(e.target.value)}
                     placeholder="Nova Exchange"
-                    className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    className="min-w-[140px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                   />
                   <select
                     value={newExType}
                     onChange={(e) =>
                       setNewExType(e.target.value as 'direct' | 'fanout' | 'topic' | 'headers')
                     }
-                    className="rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    className="shrink-0 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                   >
                     <option value="topic">topic</option>
                     <option value="direct">direct</option>
@@ -653,7 +653,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   <button
                     type="button"
                     onClick={() => void handleCreateExchange()}
-                    className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                    className="shrink-0 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
                   >
                     + Exchange
                   </button>
@@ -665,26 +665,26 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                     value={bindSource}
                     onChange={(e) => setBindSource(e.target.value)}
                     placeholder="Exchange origem"
-                    className="w-32 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    className="min-w-[120px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                   />
                   <input
                     type="text"
                     value={bindDest}
                     onChange={(e) => setBindDest(e.target.value)}
                     placeholder="Fila destino"
-                    className="w-32 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    className="min-w-[120px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                   />
                   <input
                     type="text"
                     value={bindRk}
                     onChange={(e) => setBindRk(e.target.value)}
                     placeholder="Routing key"
-                    className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    className="min-w-[110px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                   />
                   <button
                     type="button"
                     onClick={() => void handleCreateBinding()}
-                    className="rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95"
+                    className="shrink-0 rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95"
                   >
                     + Binding
                   </button>
