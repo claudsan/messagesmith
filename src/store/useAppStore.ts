@@ -3,6 +3,7 @@ import type { BrokerKind, BrokerProfile, ConnectionStatus } from '@shared/types'
 
 export type KafkaTab =
   | 'overview'
+  | 'brokers'
   | 'topics'
   | 'consumers'
   | 'acls'

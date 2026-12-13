@@ -44,7 +44,8 @@ import type {
 } from '@shared/types';
 
 const KAFKA_TABS: Array<{ id: KafkaTab; label: string; icon: typeof Server }> = [
-  { id: 'overview', label: 'Cluster & Brokers', icon: Server },
+  { id: 'overview', label: 'Cluster Overview', icon: Server },
+  { id: 'brokers', label: 'Brokers', icon: Activity },
   { id: 'topics', label: 'Tópicos & Mensagens', icon: MessageSquare },
   { id: 'consumers', label: 'Consumers & Offsets', icon: Users },
   { id: 'acls', label: 'ACLs', icon: Shield },
@@ -82,6 +83,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [overview, setOverview] = useState<KafkaClusterOverview | null>(null);
   const [brokers, setBrokers] = useState<KafkaBrokerInfo[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  const [brokerSubTab, setBrokerSubTab] = useState<'overview' | 'logdirs' | 'settings'>('settings');
+  const [brokerConfigFilter, setBrokerConfigFilter] = useState('');
   const [brokerConfigs, setBrokerConfigs] = useState<KafkaConfigEntry[]>([]);
   const [editingCfgName, setEditingCfgName] = useState<string | null>(null);
   const [editingCfgValue, setEditingCfgValue] = useState('');
@@ -212,7 +215,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
       return;
     }
 
-    if (kafkaTab === 'overview') void loadOverview();
+    if (kafkaTab === 'overview' || kafkaTab === 'brokers') void loadOverview();
     else if (kafkaTab === 'topics') void loadTopics();
     else if (kafkaTab === 'consumers') void loadConsumers();
     else if (kafkaTab === 'acls') void loadAcls();
@@ -561,7 +564,9 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
-                  <p className="font-mono text-xs text-fg-muted">Status: {status.toUpperCase()}</p>
+                  <p className="font-mono text-xs text-fg-muted">
+                    Cluster ID: {overview?.clusterId ?? '—'} • Status: {status.toUpperCase()}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -575,35 +580,127 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
               </div>
 
               {overview && (
+                <>
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
+                    {[
+                      { label: 'Status', val: status === 'connected' ? 'online' : status },
+                      { label: 'Brokers', val: overview.brokerCount },
+                      { label: 'Active Controller', val: overview.controllerId },
+                      { label: 'Topics', val: overview.topicCount },
+                      { label: 'Partitions', val: overview.partitionCount },
+                      { label: 'URP', val: overview.underReplicatedPartitions },
+                      {
+                        label: 'In-sync Replicas',
+                        val: (() => {
+                          const f = overview.enabledFeatures.find((x) => x.name === 'In-Sync Replicas');
+                          return f ? `${f.minVersion} of ${f.maxVersion}` : String(overview.replicaCount);
+                        })(),
+                      },
+                      { label: 'Offline Partitions', val: overview.offlinePartitions },
+                    ].map((m) => (
+                      <div key={m.label} className="rounded-xl border border-line bg-panel p-3">
+                        <div className="text-[11px] text-fg-muted">{m.label}</div>
+                        <div className="mt-1 font-mono text-base font-semibold text-fg">{m.val}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-xl border border-line bg-panel p-4">
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                      Features Enabled / Configured
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                      {overview.enabledFeatures
+                        .filter((f) => f.name !== 'In-Sync Replicas')
+                        .map((f) => {
+                          const enabled = f.minVersion > 0;
+                          return (
+                            <div key={f.name} className="rounded-lg border border-line bg-shell p-2.5">
+                              <div className="text-[11px] text-fg-muted">{f.name}</div>
+                              <div className={`mt-0.5 font-mono text-xs font-semibold ${enabled ? 'text-ok' : 'text-fg-subtle'}`}>
+                                {enabled ? 'Yes' : 'No'}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  MessageSmith Cluster Configuration
+                </h3>
+                <PayloadViewer
+                  value={JSON.stringify(
+                    {
+                      name: broker.name,
+                      environment: broker.environment,
+                      ...broker.config,
+                      sasl:
+                        broker.config.kind === 'kafka' && broker.config.sasl
+                          ? { ...broker.config.sasl, passwordRef: broker.config.sasl.passwordRef ? '******' : undefined }
+                          : undefined,
+                    },
+                    null,
+                    2,
+                  )}
+                />
+              </div>
+            </div>
+          )}
+
+          {kafkaTab === 'brokers' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-fg">Brokers Overview — {broker.name}</h2>
+                <button
+                  type="button"
+                  onClick={() => void loadOverview()}
+                  disabled={loading}
+                  className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs text-fg hover:bg-hover"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  Atualizar Brokers
+                </button>
+              </div>
+
+              {overview && (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
                   {[
                     { label: 'Brokers', val: overview.brokerCount },
-                    { label: 'Controller ID', val: overview.controllerId },
-                    { label: 'Tópicos', val: overview.topicCount },
-                    { label: 'Partições', val: overview.partitionCount },
-                    { label: 'Réplicas', val: overview.replicaCount },
-                    { label: 'Under-Replicated', val: overview.underReplicatedPartitions },
+                    { label: 'Active Controller', val: overview.controllerId },
+                    { label: 'Online Partitions', val: `${overview.partitionCount - overview.offlinePartitions} of ${overview.partitionCount}` },
+                    { label: 'URP', val: overview.underReplicatedPartitions },
+                    { label: 'In-sync Replicas', val: brokers.reduce((s, b) => s + b.inSyncReplicas, 0) },
+                    { label: 'Out-of-sync', val: brokers.reduce((s, b) => s + b.outOfSyncReplicas, 0) },
                   ].map((m) => (
-                    <div key={m.label} className="rounded-xl border border-line bg-panel p-3.5">
+                    <div key={m.label} className="rounded-xl border border-line bg-panel p-3">
                       <div className="text-[11px] text-fg-muted">{m.label}</div>
-                      <div className="mt-1 font-mono text-lg font-semibold text-fg">{m.val}</div>
+                      <div className="mt-1 font-mono text-base font-semibold text-fg">{m.val}</div>
                     </div>
                   ))}
                 </div>
               )}
 
               <div className="rounded-xl border border-line bg-panel p-4">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">Brokers</h3>
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Lista de Brokers (clique em uma linha para inspecionar Log Dirs e Settings)
+                </h3>
                 {brokers.length === 0 ? (
-                  <p className="text-xs text-fg-muted">Conecte-se a um cluster Kafka ativo para listar os brokers.</p>
+                  <p className="text-xs text-fg-muted">Nenhum broker listado.</p>
                 ) : (
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-line text-fg-muted">
                       <tr>
-                        <th className="py-2">Node ID</th>
+                        <th className="py-2">Broker ID</th>
                         <th className="py-2">Host</th>
                         <th className="py-2">Porta</th>
                         <th className="py-2">Controller</th>
+                        <th className="py-2">In-Sync</th>
+                        <th className="py-2">Out-of-Sync</th>
+                        <th className="py-2">Storage Dirs</th>
                         <th className="py-2">Status</th>
                       </tr>
                     </thead>
@@ -612,12 +709,19 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         <tr
                           key={b.nodeId}
                           onClick={() => void handleSelectBrokerNode(b.nodeId)}
-                          className="cursor-pointer hover:bg-hover/60"
+                          className={`cursor-pointer hover:bg-hover/60 ${
+                            selectedNodeId === b.nodeId ? 'bg-elevated' : ''
+                          }`}
                         >
-                          <td className="py-2 text-fg">{b.nodeId}</td>
+                          <td className="py-2 font-semibold text-fg">{b.nodeId}</td>
                           <td className="py-2 text-fg">{b.host}</td>
                           <td className="py-2 text-fg">{b.port}</td>
                           <td className="py-2 text-brand">{b.isController ? 'SIM' : '—'}</td>
+                          <td className="py-2 text-ok">{b.inSyncReplicas}</td>
+                          <td className={`py-2 ${b.outOfSyncReplicas > 0 ? 'text-danger' : 'text-fg-muted'}`}>
+                            {b.outOfSyncReplicas}
+                          </td>
+                          <td className="py-2 text-fg-muted">{b.logDirs.length}</td>
                           <td className="py-2 text-ok">{b.status}</td>
                         </tr>
                       ))}
@@ -628,64 +732,127 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
 
               {selectedNodeId !== null && (
                 <div className="rounded-xl border border-line bg-panel p-4">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    Configurações do Broker #{selectedNodeId}
-                  </h3>
-                  <div className="max-h-64 overflow-y-auto">
-                    <table className="w-full text-left font-mono text-[11px]">
-                      <thead className="border-b border-line text-fg-muted">
-                        <tr>
-                          <th className="py-1.5">Config</th>
-                          <th className="py-1.5">Valor</th>
-                          <th className="py-1.5 text-right">Ação</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line">
-                        {brokerConfigs.map((c) => (
-                          <tr key={c.name}>
-                            <td className="py-1.5 text-fg">{c.name}</td>
-                            <td className="py-1.5 text-fg-muted">
-                              {editingCfgName === c.name ? (
-                                <input
-                                  type="text"
-                                  value={editingCfgValue}
-                                  onChange={(e) => setEditingCfgValue(e.target.value)}
-                                  className="w-full rounded border border-brand bg-shell px-2 py-0.5 text-fg"
-                                />
-                              ) : c.isSensitive ? (
-                                '••••••'
-                              ) : (
-                                (c.value ?? 'null')
-                              )}
-                            </td>
-                            <td className="py-1.5 text-right">
-                              {!c.isReadOnly &&
-                                (editingCfgName === c.name ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleSaveBrokerConfig(c.name)}
-                                    className="rounded bg-brand px-2 py-0.5 text-white"
-                                  >
-                                    Salvar
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingCfgName(c.name);
-                                      setEditingCfgValue(c.value ?? '');
-                                    }}
-                                    className="rounded border border-line bg-elevated px-2 py-0.5 text-fg hover:bg-hover"
-                                  >
-                                    Editar
-                                  </button>
-                                ))}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                        Broker #{selectedNodeId}
+                      </span>
+                      {(['overview', 'logdirs', 'settings'] as const).map((sub) => (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => setBrokerSubTab(sub)}
+                          className={`rounded px-2.5 py-1 text-xs font-medium ${
+                            brokerSubTab === sub
+                              ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                              : 'text-fg-muted hover:text-fg'
+                          }`}
+                        >
+                          {sub === 'overview' ? 'Overview' : sub === 'logdirs' ? 'Log Dirs' : 'Settings'}
+                        </button>
+                      ))}
+                    </div>
+                    {brokerSubTab === 'settings' && (
+                      <input
+                        type="text"
+                        value={brokerConfigFilter}
+                        onChange={(e) => setBrokerConfigFilter(e.target.value)}
+                        placeholder="Filtrar config (ex.: log.retention)..."
+                        className="w-64 rounded-lg border border-line bg-shell px-2.5 py-1 font-mono text-xs text-fg"
+                      />
+                    )}
                   </div>
+
+                  {brokerSubTab === 'overview' && (() => {
+                    const b = brokers.find((x) => x.nodeId === selectedNodeId);
+                    if (!b) return null;
+                    return (
+                      <div className="grid grid-cols-2 gap-3 font-mono text-xs md:grid-cols-4">
+                        <div className="rounded border border-line bg-shell p-2.5">Host: {b.host}:{b.port}</div>
+                        <div className="rounded border border-line bg-shell p-2.5">Controller: {b.isController ? 'Yes' : 'No'}</div>
+                        <div className="rounded border border-line bg-shell p-2.5 text-ok">In-Sync: {b.inSyncReplicas}</div>
+                        <div className="rounded border border-line bg-shell p-2.5">Out-of-Sync: {b.outOfSyncReplicas}</div>
+                      </div>
+                    );
+                  })()}
+
+                  {brokerSubTab === 'logdirs' && (() => {
+                    const b = brokers.find((x) => x.nodeId === selectedNodeId);
+                    if (!b || b.logDirs.length === 0) {
+                      return <p className="text-xs text-fg-muted">Nenhum diretório de storage reportado.</p>;
+                    }
+                    return (
+                      <div className="space-y-1.5 font-mono text-xs">
+                        {b.logDirs.map((d) => (
+                          <div key={d.path} className="rounded border border-line bg-shell px-3 py-2 text-fg">
+                            {d.path}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  {brokerSubTab === 'settings' && (
+                    <div className="max-h-72 overflow-y-auto">
+                      <table className="w-full text-left font-mono text-[11px]">
+                        <thead className="border-b border-line text-fg-muted">
+                          <tr>
+                            <th className="py-1.5">Config</th>
+                            <th className="py-1.5">Valor</th>
+                            <th className="py-1.5">Source</th>
+                            <th className="py-1.5 text-right">Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line">
+                          {brokerConfigs
+                            .filter((c) => !brokerConfigFilter || c.name.toLowerCase().includes(brokerConfigFilter.toLowerCase()))
+                            .map((c) => (
+                              <tr key={c.name}>
+                                <td className="py-1.5 text-fg">{c.name}</td>
+                                <td className="py-1.5 text-fg-muted">
+                                  {editingCfgName === c.name ? (
+                                    <input
+                                      type="text"
+                                      value={editingCfgValue}
+                                      onChange={(e) => setEditingCfgValue(e.target.value)}
+                                      className="w-full rounded border border-brand bg-shell px-2 py-0.5 text-fg"
+                                    />
+                                  ) : c.isSensitive ? (
+                                    '••••••'
+                                  ) : (
+                                    (c.value ?? 'null')
+                                  )}
+                                </td>
+                                <td className="py-1.5 text-fg-subtle">{c.source}</td>
+                                <td className="py-1.5 text-right">
+                                  {!c.isReadOnly &&
+                                    (editingCfgName === c.name ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleSaveBrokerConfig(c.name)}
+                                        className="rounded bg-brand px-2 py-0.5 text-white"
+                                      >
+                                        Salvar
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingCfgName(c.name);
+                                          setEditingCfgValue(c.value ?? '');
+                                        }}
+                                        className="rounded border border-line bg-elevated px-2 py-0.5 text-fg hover:bg-hover"
+                                      >
+                                        Editar
+                                      </button>
+                                    ))}
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

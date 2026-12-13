@@ -154,6 +154,7 @@ export class KafkaService {
 
     let partitionCount = 0;
     let replicaCount = 0;
+    let inSyncReplicas = 0;
     let underReplicatedPartitions = 0;
     let offlinePartitions = 0;
 
@@ -161,9 +162,26 @@ export class KafkaService {
       for (const p of t.partitions) {
         partitionCount += 1;
         replicaCount += p.replicas.length;
+        inSyncReplicas += p.isr.length;
         if (p.isr.length < p.replicas.length) underReplicatedPartitions += 1;
         if (p.leader < 0) offlinePartitions += 1;
       }
+    }
+
+    const profile = this.store.getBroker(brokerId);
+    const cfg = profile?.config.kind === 'kafka' ? profile.config : undefined;
+
+    let aclView = false;
+    try {
+      await admin.describeAcls({
+        resourceType: AclResourceTypes.ANY,
+        resourcePatternType: ResourcePatternTypes.ANY,
+        operation: AclOperationTypes.ANY,
+        permissionType: AclPermissionTypes.ANY,
+      });
+      aclView = true;
+    } catch {
+      aclView = false;
     }
 
     return {
@@ -175,25 +193,80 @@ export class KafkaService {
       replicaCount,
       underReplicatedPartitions,
       offlinePartitions,
-      enabledFeatures: [],
+      enabledFeatures: [
+        { name: 'Schema Registry', minVersion: cfg?.schemaRegistry?.url ? 1 : 0, maxVersion: cfg?.schemaRegistry?.url ? 1 : 0 },
+        { name: 'Kafka Connect', minVersion: cfg?.connectEndpoints?.length ? 1 : 0, maxVersion: cfg?.connectEndpoints?.length ? 1 : 0 },
+        { name: 'KSQL', minVersion: cfg?.ksqlDb?.url ? 1 : 0, maxVersion: cfg?.ksqlDb?.url ? 1 : 0 },
+        { name: 'Topic Deletion', minVersion: 1, maxVersion: 1 },
+        { name: 'ACL View', minVersion: aclView ? 1 : 0, maxVersion: aclView ? 1 : 0 },
+        { name: 'ACL Edit', minVersion: aclView ? 1 : 0, maxVersion: aclView ? 1 : 0 },
+        { name: 'In-Sync Replicas', minVersion: inSyncReplicas, maxVersion: replicaCount },
+      ],
     };
   }
 
   public async listBrokers(brokerId: string): Promise<KafkaBrokerInfo[]> {
     const { admin } = await this.getClient(brokerId);
     const cluster = await admin.describeCluster();
-    return cluster.brokers.map((b) => ({
-      nodeId: b.nodeId,
-      host: b.host,
-      port: b.port,
-      isController: b.nodeId === cluster.controller,
-      status: 'online',
-      segmentCount: 0,
-      totalSizeBytes: 0,
-      inSyncReplicas: 0,
-      outOfSyncReplicas: 0,
-      logDirs: [],
-    }));
+    const topicNames = await admin.listTopics().catch(() => []);
+    const metadata = topicNames.length > 0
+      ? await admin.fetchTopicMetadata({ topics: topicNames }).catch(() => ({ topics: [] }))
+      : { topics: [] };
+
+    const statsByNode = new Map<number, { inSync: number; outOfSync: number }>();
+    for (const b of cluster.brokers) {
+      statsByNode.set(b.nodeId, { inSync: 0, outOfSync: 0 });
+    }
+
+    for (const t of metadata.topics) {
+      for (const p of t.partitions) {
+        const isrSet = new Set(p.isr);
+        for (const r of p.replicas) {
+          const st = statsByNode.get(r);
+          if (!st) continue;
+          if (isrSet.has(r)) st.inSync += 1;
+          else st.outOfSync += 1;
+        }
+      }
+    }
+
+    // Busca logDirs via configs/admin quando disponível
+    const results: KafkaBrokerInfo[] = [];
+    for (const b of cluster.brokers) {
+      const st = statsByNode.get(b.nodeId) ?? { inSync: 0, outOfSync: 0 };
+      let logDirs: KafkaBrokerInfo['logDirs'] = [];
+      try {
+        const cfgs = await admin.describeConfigs({
+          includeSynonyms: false,
+          resources: [{ type: ConfigResourceTypes.BROKER, name: String(b.nodeId) }],
+        });
+        const dirsEntry = cfgs.resources[0]?.configEntries.find((c) => c.configName === 'log.dirs' || c.configName === 'log.dir');
+        if (dirsEntry?.configValue) {
+          logDirs = dirsEntry.configValue.split(',').map((p) => ({
+            path: p.trim(),
+            totalBytes: 0,
+            usableBytes: 0,
+          }));
+        }
+      } catch {
+        // Ignora se broker não permitir describeConfigs
+      }
+
+      results.push({
+        nodeId: b.nodeId,
+        host: b.host,
+        port: b.port,
+        isController: b.nodeId === cluster.controller,
+        status: 'online',
+        segmentCount: 0,
+        totalSizeBytes: 0,
+        inSyncReplicas: st.inSync,
+        outOfSyncReplicas: st.outOfSync,
+        logDirs,
+      });
+    }
+
+    return results.sort((a, b) => a.nodeId - b.nodeId);
   }
 
   public async listTopics(brokerId: string): Promise<KafkaTopicSummary[]> {
