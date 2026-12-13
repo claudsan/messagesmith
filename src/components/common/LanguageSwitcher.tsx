@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { setAppLanguage, type AppLanguage } from '@/i18n';
 
 function FlagBr() {
@@ -23,6 +23,14 @@ function FlagUs() {
       <rect y="9.2" width="24" height="2.3" fill="#B22234" />
       <rect y="13.7" width="24" height="2.3" fill="#B22234" />
       <rect width="10.5" height="9.2" fill="#3C3B6E" />
+      <circle cx="3" cy="2.5" r="0.6" fill="#FFFFFF" />
+      <circle cx="6" cy="2.5" r="0.6" fill="#FFFFFF" />
+      <circle cx="8.5" cy="2.5" r="0.6" fill="#FFFFFF" />
+      <circle cx="4.5" cy="4.6" r="0.6" fill="#FFFFFF" />
+      <circle cx="7.2" cy="4.6" r="0.6" fill="#FFFFFF" />
+      <circle cx="3" cy="6.8" r="0.6" fill="#FFFFFF" />
+      <circle cx="6" cy="6.8" r="0.6" fill="#FFFFFF" />
+      <circle cx="8.5" cy="6.8" r="0.6" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -32,14 +40,15 @@ function FlagEs() {
     <svg viewBox="0 0 24 16" className="h-3.5 w-5 shrink-0 rounded-[2px] shadow-sm" aria-hidden="true">
       <rect width="24" height="16" fill="#AA151B" />
       <rect y="4" width="24" height="8" fill="#F1BF00" />
+      <rect x="5" y="6" width="2.4" height="3.6" rx="0.4" fill="#AA151B" />
     </svg>
   );
 }
 
-const LANGUAGES: Array<{ code: AppLanguage; label: string; Flag: () => ReactElement }> = [
-  { code: 'pt-BR', label: 'PT-BR', Flag: FlagBr },
-  { code: 'en', label: 'EN', Flag: FlagUs },
-  { code: 'es-ES', label: 'ES-ES', Flag: FlagEs },
+const LANGUAGES: Array<{ code: AppLanguage; name: string; shortCode: string; Flag: () => ReactElement }> = [
+  { code: 'pt-BR', name: 'Português', shortCode: 'PT-BR', Flag: FlagBr },
+  { code: 'en', name: 'English', shortCode: 'EN-US', Flag: FlagUs },
+  { code: 'es-ES', name: 'Español', shortCode: 'ES-ES', Flag: FlagEs },
 ];
 
 export function LanguageSwitcher() {
@@ -65,17 +74,20 @@ export function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-md border border-line bg-shell px-2 py-1 font-mono text-[11px] text-fg hover:bg-hover"
+        className="flex items-center gap-1.5 rounded-md border border-line bg-shell px-2.5 py-1 font-mono text-[11px] font-medium text-fg hover:bg-hover focus:border-brand focus:outline-none"
         aria-label="Language"
       >
         <CurrentFlag />
-        <span>{current.label}</span>
-        <FontAwesomeIcon icon={faChevronDown} className="h-2.5 w-2.5 text-fg-muted" />
+        <span>{current.shortCode}</span>
+        <FontAwesomeIcon
+          icon={faChevronDown}
+          className={`h-2.5 w-2.5 text-fg-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-1 w-28 rounded-lg border border-line bg-panel p-1 shadow-panel">
-          {LANGUAGES.map(({ code, label, Flag }) => {
+        <div className="absolute right-0 z-50 mt-1.5 w-48 rounded-xl border border-line bg-panel p-1.5 shadow-panel">
+          {LANGUAGES.map(({ code, name, shortCode, Flag }) => {
             const active = code === current.code;
             return (
               <button
@@ -85,15 +97,17 @@ export function LanguageSwitcher() {
                   setAppLanguage(code);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 font-mono text-[11px] ${
-                  active ? 'bg-elevated text-brand' : 'text-fg hover:bg-hover'
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs transition-colors ${
+                  active
+                    ? 'bg-brand-soft font-semibold text-brand'
+                    : 'text-fg hover:bg-hover'
                 }`}
               >
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2.5">
                   <Flag />
-                  {label}
+                  <span>{name}</span>
                 </span>
-                {active && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5 text-brand" />}
+                <span className="font-mono text-[10px] text-fg-muted">{shortCode}</span>
               </button>
             );
           })}
