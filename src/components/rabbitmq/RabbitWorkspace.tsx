@@ -17,6 +17,7 @@ import {
 import { useAppStore, type RabbitTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
 import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
+import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
 import { TopologyGraphSvg } from '@/components/rabbitmq/TopologyGraphSvg';
 import type {
   BrokerProfile,
@@ -52,6 +53,18 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [newQueueType, setNewQueueType] = useState<'classic' | 'quorum' | 'stream'>('classic');
   const [peekMessages, setPeekMessages] = useState<RabbitMessageRecord[]>([]);
   const [selectedPeek, setSelectedPeek] = useState<RabbitMessageRecord | null>(null);
+  const { size: queuesWidth, updateSize: setQueuesWidth, resetSize: resetQueuesWidth } = useResizablePane(
+    'messagesmith-rabbit-queues-w',
+    300,
+    220,
+    480,
+  );
+  const { size: peekTableHeight, updateSize: setPeekTableHeight, resetSize: resetPeekTableHeight } = useResizablePane(
+    'messagesmith-rabbit-table-h',
+    260,
+    140,
+    520,
+  );
   const [filterText, setFilterText] = useState('');
   const [filterRegex, setFilterRegex] = useState('');
   const [filterHeader, setFilterHeader] = useState('');
@@ -357,8 +370,11 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {rabbitTab === 'queues' && (
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-              <div className="rounded-xl border border-line bg-panel p-4">
+            <div className="flex flex-col gap-4 xl:flex-row xl:gap-0">
+              <div
+                style={{ width: `${queuesWidth}px` }}
+                className="w-full shrink-0 rounded-xl border border-line bg-panel p-4 xl:w-auto"
+              >
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     Filas ({defaultVhost})
@@ -445,7 +461,16 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="space-y-4 xl:col-span-2">
+              <div className="hidden xl:flex">
+                <SplitResizer
+                  direction="vertical"
+                  currentSize={queuesWidth}
+                  onResize={setQueuesWidth}
+                  onReset={resetQueuesWidth}
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-4">
                 <div className="rounded-xl border border-line bg-panel p-4">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                   <input
@@ -479,40 +504,49 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                  <VirtualMessageTable
-                    rows={peekMessages}
-                    getKey={(m) => m.id}
-                    selectedKey={selectedPeek?.id}
-                    onSelect={(m) => setSelectedPeek(m)}
-                    heightClass="h-64"
-                    emptyText='Selecione uma fila e clique em "Safe Peek" para inspecionar sem perder mensagens.'
-                    columns={[
-                      {
-                        key: 'exchange',
-                        header: 'Exchange',
-                        defaultWidth: 140,
-                        render: (m) => <span className="text-brand">{m.exchange || '(default)'}</span>,
-                      },
-                      {
-                        key: 'rk',
-                        header: 'Routing Key',
-                        defaultWidth: 150,
-                        render: (m) => <span className="text-fg-muted">{m.routingKey}</span>,
-                      },
-                      {
-                        key: 'payload',
-                        header: 'Payload',
-                        widthClass: 'min-w-[160px] flex-1',
-                        render: (m) => m.payload.replace(/\s+/g, ' '),
-                      },
-                      {
-                        key: 'size',
-                        header: 'Size',
-                        defaultWidth: 72,
-                        align: 'right',
-                        render: (m) => <span className="text-fg-muted">{m.sizeBytes}B</span>,
-                      },
-                    ]}
+                  <div style={{ height: `${peekTableHeight}px` }} className="overflow-hidden">
+                    <VirtualMessageTable
+                      rows={peekMessages}
+                      getKey={(m) => m.id}
+                      selectedKey={selectedPeek?.id}
+                      onSelect={(m) => setSelectedPeek(m)}
+                      heightClass="h-full"
+                      emptyText='Selecione uma fila e clique em "Safe Peek" para inspecionar sem perder mensagens.'
+                      columns={[
+                        {
+                          key: 'exchange',
+                          header: 'Exchange',
+                          defaultWidth: 140,
+                          render: (m) => <span className="text-brand">{m.exchange || '(default)'}</span>,
+                        },
+                        {
+                          key: 'rk',
+                          header: 'Routing Key',
+                          defaultWidth: 150,
+                          render: (m) => <span className="text-fg-muted">{m.routingKey}</span>,
+                        },
+                        {
+                          key: 'payload',
+                          header: 'Payload',
+                          widthClass: 'min-w-[160px] flex-1',
+                          render: (m) => m.payload.replace(/\s+/g, ' '),
+                        },
+                        {
+                          key: 'size',
+                          header: 'Size',
+                          defaultWidth: 72,
+                          align: 'right',
+                          render: (m) => <span className="text-fg-muted">{m.sizeBytes}B</span>,
+                        },
+                      ]}
+                    />
+                  </div>
+
+                  <SplitResizer
+                    direction="horizontal"
+                    currentSize={peekTableHeight}
+                    onResize={setPeekTableHeight}
+                    onReset={resetPeekTableHeight}
                   />
 
                   {selectedPeek && (

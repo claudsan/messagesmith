@@ -26,6 +26,7 @@ import {
 import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
 import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
+import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
 import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
 import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
 import { KsqlDbTab } from '@/components/kafka/KsqlDbTab';
@@ -97,6 +98,18 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [newTopicName, setNewTopicName] = useState('');
   const [messages, setMessages] = useState<KafkaMessageRecord[]>([]);
   const [selectedMessage, setSelectedMessage] = useState<KafkaMessageRecord | null>(null);
+  const { size: topicsWidth, updateSize: setTopicsWidth, resetSize: resetTopicsWidth } = useResizablePane(
+    'messagesmith-kafka-topics-w',
+    300,
+    220,
+    480,
+  );
+  const { size: msgTableHeight, updateSize: setMsgTableHeight, resetSize: resetMsgTableHeight } = useResizablePane(
+    'messagesmith-kafka-table-h',
+    260,
+    140,
+    520,
+  );
   const [textFilter, setTextFilter] = useState('');
   const [applyMasking, setApplyMasking] = useState(true);
   const [streaming, setStreaming] = useState(false);
@@ -862,8 +875,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'topics' && (
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-              <div className="rounded-xl border border-line bg-panel p-4">
+            <div className="flex flex-col gap-4 xl:flex-row xl:gap-0">
+              <div
+                style={{ width: `${topicsWidth}px` }}
+                className="w-full shrink-0 rounded-xl border border-line bg-panel p-4 xl:w-auto"
+              >
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tópicos</h3>
                   <button
@@ -967,7 +983,16 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 )}
               </div>
 
-              <div className="space-y-4 xl:col-span-2">
+              <div className="hidden xl:flex">
+                <SplitResizer
+                  direction="vertical"
+                  currentSize={topicsWidth}
+                  onResize={setTopicsWidth}
+                  onReset={resetTopicsWidth}
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-4">
                 {selectedTopic && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5">
                     <span className="font-mono text-xs font-semibold text-fg">{selectedTopic}</span>
@@ -1066,14 +1091,15 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </button>
                   </div>
 
-                  <VirtualMessageTable
-                    rows={messages}
-                    getKey={(m) => m.id}
-                    selectedKey={selectedMessage?.id}
-                    onSelect={(m) => setSelectedMessage(m)}
-                    emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Tail".'
-                    heightClass="h-64"
-                    columns={[
+                  <div style={{ height: `${msgTableHeight}px` }} className="overflow-hidden">
+                    <VirtualMessageTable
+                      rows={messages}
+                      getKey={(m) => m.id}
+                      selectedKey={selectedMessage?.id}
+                      onSelect={(m) => setSelectedMessage(m)}
+                      emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Tail".'
+                      heightClass="h-full"
+                      columns={[
                       {
                         key: 'partition',
                         header: 'Part',
@@ -1125,6 +1151,14 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         ),
                       },
                     ]}
+                  />
+                  </div>
+
+                  <SplitResizer
+                    direction="horizontal"
+                    currentSize={msgTableHeight}
+                    onResize={setMsgTableHeight}
+                    onReset={resetMsgTableHeight}
                   />
 
                   {selectedMessage && (

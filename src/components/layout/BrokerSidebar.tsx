@@ -1,5 +1,6 @@
 import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
 import { useAppStore } from '@/store/useAppStore';
 import type { ConnectionStatus, EnvironmentTag } from '@shared/types';
 
@@ -20,6 +21,12 @@ const STATUS_DOT: Record<ConnectionStatus, string> = {
 
 export function BrokerSidebar() {
   const { t } = useTranslation();
+  const { size: sidebarWidth, updateSize: setSidebarWidth, resetSize: resetSidebarWidth } = useResizablePane(
+    'messagesmith-sidebar-w',
+    256,
+    200,
+    440,
+  );
   const {
     activeModule,
     brokers,
@@ -36,7 +43,11 @@ export function BrokerSidebar() {
   const filtered = brokers.filter((b) => b.kind === activeModule);
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
+    <div className="flex shrink-0">
+      <aside
+        style={{ width: `${sidebarWidth}px` }}
+        className="flex shrink-0 flex-col bg-panel"
+      >
       <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
           {activeModule === 'kafka' ? t('sidebar.profilesKafka') : t('sidebar.profilesRabbit')}
@@ -169,5 +180,12 @@ export function BrokerSidebar() {
         )}
       </div>
     </aside>
+      <SplitResizer
+        direction="vertical"
+        currentSize={sidebarWidth}
+        onResize={setSidebarWidth}
+        onReset={resetSidebarWidth}
+      />
+    </div>
   );
 }
