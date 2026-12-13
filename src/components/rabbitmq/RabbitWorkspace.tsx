@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Inbox,
   RefreshCw,
@@ -37,6 +38,7 @@ const RABBIT_TABS: Array<{ id: RabbitTab; label: string; icon: typeof Inbox }> =
 ];
 
 export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
+  const { t } = useTranslation();
   const { rabbitTab, setRabbitTab, statuses, connectBroker } = useAppStore();
   const status = statuses[broker.id] ?? 'disconnected';
   const defaultVhost = broker.config.kind === 'rabbitmq' ? broker.config.vhost : '/';
@@ -321,7 +323,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              {tab.label}
+              {t(`rabbitmq.tabs.${tab.id}`)}
             </button>
           );
         })}
@@ -333,7 +335,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
             <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
               <p className="mt-1 font-mono text-xs text-fg-muted">
-                Status: {status.toUpperCase()} — Clique em Conectar para inspecionar o RabbitMQ.
+                Status: {status.toUpperCase()} — {t('rabbitmq.connectPrompt')}
               </p>
               <button
                 type="button"
@@ -341,7 +343,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 onClick={() => void connectBroker(broker.id)}
                 className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
               >
-                {status === 'connecting' ? 'Conectando...' : 'Conectar ao Broker'}
+                {status === 'connecting' ? t('sidebar.connecting') : t('rabbitmq.connectButton')}
               </button>
             </div>
           ) : (

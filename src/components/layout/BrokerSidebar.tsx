@@ -1,4 +1,5 @@
 import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2, Pencil } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store/useAppStore';
 import type { ConnectionStatus, EnvironmentTag } from '@shared/types';
 
@@ -18,6 +19,7 @@ const STATUS_DOT: Record<ConnectionStatus, string> = {
 };
 
 export function BrokerSidebar() {
+  const { t } = useTranslation();
   const {
     activeModule,
     brokers,
@@ -37,7 +39,7 @@ export function BrokerSidebar() {
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
       <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-          Perfis {activeModule === 'kafka' ? 'Kafka' : 'RabbitMQ'}
+          {activeModule === 'kafka' ? t('sidebar.profilesKafka') : t('sidebar.profilesRabbit')}
         </span>
         <button
           type="button"
@@ -45,14 +47,14 @@ export function BrokerSidebar() {
           className="flex items-center gap-1 rounded-md bg-brand/15 px-2 py-1 text-xs font-medium text-brand hover:bg-brand/25"
         >
           <Plus className="h-3.5 w-3.5" />
-          Novo
+          {t('sidebar.new')}
         </button>
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
         {filtered.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-fg-muted">
-            Nenhum broker configurado para {activeModule === 'kafka' ? 'Kafka' : 'RabbitMQ'}.
+            {activeModule === 'kafka' ? t('sidebar.emptyKafka') : t('sidebar.emptyRabbit')}
           </div>
         ) : (
           filtered.map((broker) => {
@@ -91,9 +93,9 @@ export function BrokerSidebar() {
                 {status === 'error' && (
                   <div
                     className="mt-1.5 truncate rounded bg-danger/10 px-1.5 py-0.5 font-mono text-[10px] text-danger"
-                    title={connError || 'Falha ao conectar'}
+                    title={connError || t('sidebar.connectFailed')}
                   >
-                    {connError || 'Falha ao conectar'}
+                    {connError || t('sidebar.connectFailed')}
                   </div>
                 )}
 
@@ -109,7 +111,7 @@ export function BrokerSidebar() {
                         className="flex items-center gap-1 rounded bg-elevated px-2 py-0.5 text-[11px] text-fg-muted hover:text-fg"
                       >
                         <Unplug className="h-3 w-3" />
-                        Desconectar
+                        {t('sidebar.disconnect')}
                       </button>
                     ) : (
                       <button
@@ -126,11 +128,11 @@ export function BrokerSidebar() {
                         ) : (
                           <Plug className="h-3 w-3" />
                         )}
-                        {status === 'connecting' ? 'Conectando...' : 'Conectar'}
+                        {status === 'connecting' ? t('sidebar.connecting') : t('sidebar.connect')}
                       </button>
                     )}
                     {broker.readOnlyMode && (
-                      <span title="Modo somente leitura" className="text-warn">
+                      <span title={t('sidebar.readOnly')} className="text-warn">
                         <ShieldAlert className="h-3.5 w-3.5" />
                       </span>
                     )}
@@ -144,7 +146,7 @@ export function BrokerSidebar() {
                         setNewConnectionOpen(true, broker);
                       }}
                       className="rounded p-1 text-fg-subtle opacity-0 hover:bg-hover hover:text-fg group-hover:opacity-100"
-                      title="Editar perfil"
+                      title={t('sidebar.editProfile')}
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -155,7 +157,7 @@ export function BrokerSidebar() {
                         void deleteBroker(broker.id);
                       }}
                       className="rounded p-1 text-fg-subtle opacity-0 hover:bg-danger/15 hover:text-danger group-hover:opacity-100"
-                      title="Remover perfil"
+                      title={t('sidebar.deleteProfile')}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

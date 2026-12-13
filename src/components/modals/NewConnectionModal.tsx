@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store/useAppStore';
 import type {
   BrokerKind,
@@ -11,6 +12,7 @@ import type {
 } from '@shared/types';
 
 export function NewConnectionModal() {
+  const { t } = useTranslation();
   const { isNewConnectionOpen, editingBroker, setNewConnectionOpen, activeModule, saveBroker } = useAppStore();
 
   const [kind, setKind] = useState<BrokerKind>(activeModule);
@@ -162,7 +164,7 @@ export function NewConnectionModal() {
       <div className="w-full max-w-lg rounded-xl border border-line bg-panel shadow-panel">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-semibold text-fg">
-            {editingBroker ? `Editar Perfil — ${editingBroker.name}` : 'Nova Conexão Multi-Broker'}
+            {editingBroker ? t('modal.editTitle', { name: editingBroker.name }) : t('modal.newTitle')}
           </h2>
           <button
             type="button"
@@ -425,7 +427,7 @@ export function NewConnectionModal() {
             className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-fg hover:bg-hover disabled:opacity-50"
           >
             {testing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Testar Conexão
+            {t('modal.testConnection')}
           </button>
 
           <div className="flex items-center gap-2">
@@ -434,14 +436,14 @@ export function NewConnectionModal() {
               onClick={() => setNewConnectionOpen(false)}
               className="rounded-lg px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
             >
-              Cancelar
+              {t('modal.cancel')}
             </button>
             <button
               type="button"
               onClick={() => void handleSave()}
               className="rounded-lg bg-brand px-4 py-1.5 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover"
             >
-              Salvar Perfil
+              {t('modal.saveProfile')}
             </button>
           </div>
         </div>

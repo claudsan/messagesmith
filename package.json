@@ -89,10 +89,12 @@
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@tanstack/react-virtual": "^3.14.34",
     "amqplib": "^2.4.4",
+    "i18next": "^27.2.12",
     "kafkajs": "^2.2.4",
     "lucide-react": "^0.460.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-i18next": "^18.0.3",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

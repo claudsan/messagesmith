@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TitleBar } from '@/components/layout/TitleBar';
 import { BrokerSidebar } from '@/components/layout/BrokerSidebar';
 import { KafkaWorkspace } from '@/components/kafka/KafkaWorkspace';
@@ -9,6 +10,7 @@ import logoDark from '@/assets/brand/logo.png';
 import logoLight from '@/assets/brand/logo-white.png';
 
 export function App() {
+  const { t } = useTranslation();
   const {
     theme,
     fontSize,
@@ -78,17 +80,17 @@ export function App() {
               className="mb-4 h-24 w-auto object-contain"
             />
             <h2 className="text-base font-semibold text-fg">
-              Nenhum broker {activeModule === 'kafka' ? 'Kafka' : 'RabbitMQ'} selecionado
+              {t('app.noBrokerSelected', { broker: activeModule === 'kafka' ? 'Kafka' : 'RabbitMQ' })}
             </h2>
             <p className="mt-1 max-w-md text-xs text-fg-muted">
-              Adicione ou selecione um perfil na barra lateral para iniciar a inspeção local-first.
+              {t('app.noBrokerHint')}
             </p>
             <button
               type="button"
               onClick={() => setNewConnectionOpen(true)}
               className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95"
             >
-              + Nova Conexão
+              {t('app.newConnection')}
             </button>
           </main>
         )}
