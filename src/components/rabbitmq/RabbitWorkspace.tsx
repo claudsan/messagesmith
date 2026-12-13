@@ -344,8 +344,8 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
         })}
       </nav>
 
-      <div className="flex-1 overflow-y-auto p-5">
-        <div className="w-full space-y-4">
+      <div className={`flex-1 ${rabbitTab === 'queues' && status === 'connected' ? 'overflow-hidden' : 'overflow-y-auto p-4'}`}>
+        <div className={rabbitTab === 'queues' && status === 'connected' ? 'flex h-full w-full flex-col' : 'w-full space-y-4'}>
           {status !== 'connected' ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
@@ -370,10 +370,10 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {rabbitTab === 'queues' && (
-            <div className="flex flex-col gap-4 xl:flex-row xl:gap-0">
+            <div className="flex h-full flex-1 flex-col overflow-hidden xl:flex-row">
               <div
                 style={{ width: `${queuesWidth}px` }}
-                className="w-full shrink-0 rounded-xl border border-line bg-panel p-4 xl:w-auto"
+                className="flex w-full shrink-0 flex-col overflow-hidden bg-panel p-3 xl:h-full xl:w-auto"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
@@ -415,7 +415,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                <div className="max-h-96 space-y-1 overflow-y-auto">
+                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
                   {queues.map((q) => (
                     <div
                       key={q.name}
@@ -470,8 +470,8 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 />
               </div>
 
-              <div className="min-w-0 flex-1 space-y-4">
-                <div className="rounded-xl border border-line bg-panel p-4">
+              <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-shell">
+                <div className="border-b border-line bg-panel p-3">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                   <input
                     type="text"
@@ -571,7 +571,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
 
                 {/* Publicar Mensagem */}
-                <div className="rounded-xl border border-line bg-panel p-4 text-xs">
+                <div className="bg-panel p-3 text-xs">
                   <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     Enviar Mensagem {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
                   </h3>

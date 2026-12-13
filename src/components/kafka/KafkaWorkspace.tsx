@@ -550,8 +550,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
         })}
       </nav>
 
-      <div className="flex-1 overflow-y-auto p-5">
-        <div className="w-full space-y-4">
+      <div className={`flex-1 ${kafkaTab === 'topics' && status === 'connected' ? 'overflow-hidden' : 'overflow-y-auto p-4'}`}>
+        <div className={kafkaTab === 'topics' && status === 'connected' ? 'flex h-full w-full flex-col' : 'w-full space-y-4'}>
           {status !== 'connected' && kafkaTab !== 'utilities' ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
@@ -621,7 +621,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     ))}
                   </div>
 
-                  <div className="rounded-xl border border-line bg-panel p-4">
+                  <div className="border-b border-line bg-panel p-3">
                     <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                       Features Enabled / Configured
                     </h3>
@@ -747,7 +747,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
               </div>
 
               {selectedNodeId !== null && (
-                <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="border-b border-line bg-panel p-3">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
@@ -875,10 +875,10 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'topics' && (
-            <div className="flex flex-col gap-4 xl:flex-row xl:gap-0">
+            <div className="flex h-full flex-1 flex-col overflow-hidden xl:flex-row">
               <div
                 style={{ width: `${topicsWidth}px` }}
-                className="w-full shrink-0 rounded-xl border border-line bg-panel p-4 xl:w-auto"
+                className="flex w-full shrink-0 flex-col overflow-hidden bg-panel p-3 xl:h-full xl:w-auto"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tópicos</h3>
@@ -908,7 +908,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                <div className="max-h-96 space-y-1 overflow-y-auto">
+                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
                   {[...topics]
                     .sort((a, b) => Number(favoriteTopics.includes(b.name)) - Number(favoriteTopics.includes(a.name)))
                     .map((t) => {
@@ -992,9 +992,9 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 />
               </div>
 
-              <div className="min-w-0 flex-1 space-y-4">
+              <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-shell">
                 {selectedTopic && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-4 py-2">
                     <span className="font-mono text-xs font-semibold text-fg">{selectedTopic}</span>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <button
@@ -1034,7 +1034,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </div>
                 )}
 
-                <div className="rounded-xl border border-line bg-panel p-4">
+                <div className="border-b border-line bg-panel p-3">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     <input
                       type="text"
@@ -1181,7 +1181,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   )}
                 </div>
 
-                <div ref={producerRef} className="rounded-xl border border-line bg-panel p-4">
+                <div ref={producerRef} className="bg-panel p-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                       Produzir Mensagem {selectedTopic ? `→ ${selectedTopic}` : ''}
