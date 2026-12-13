@@ -19,6 +19,9 @@
 </p>
 
 <p align="center">
+  <a href="README.pt-BR.md">🇧🇷 Versão em Português</a> •
+  <a href="README.md">🇺🇸 English Version</a> •
+  <a href="README.es-ES.md">🇪🇸 Versión en Español</a> •
   ⚡ Sibling Apps:
   <a href="https://claudsan.github.io/hooksmith/"><strong>Hooksmith</strong></a> •
   <a href="https://claudsan.github.io/loadsmith/"><strong>LoadSmith</strong></a>
