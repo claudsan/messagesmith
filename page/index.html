@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MessageSmith — Local Kafka &amp; RabbitMQ Forge</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container navbar-inner">
+        <a href="#" class="brand-link">
+          <img id="brand-logo" src="assets/logo-transparente.png" alt="MessageSmith" />
+        </a>
+
+        <nav class="nav-links">
+          <a href="#origin" data-i18n="nav.origin">Origin</a>
+          <a href="#capabilities" data-i18n="nav.capabilities">Capabilities</a>
+          <a href="#quickstart" data-i18n="nav.quickstart">Quick Start</a>
+          <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
+        </nav>
+
+        <div class="nav-actions">
+          <select id="lang-select" class="select-lang" aria-label="Language">
+            <option value="en">EN-US</option>
+            <option value="pt-BR">PT-BR</option>
+            <option value="es-ES">ES-ES</option>
+          </select>
+          <button id="theme-toggle" type="button" class="btn" aria-label="Toggle theme">Theme</button>
+          <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn btn-primary">
+            GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <span class="badge mono" data-i18n="hero.badge">100% OPEN SOURCE • LOCAL-FIRST • NO DOCKER</span>
+          <h1 data-i18n="hero.title">One Native Desktop Forge for Apache Kafka &amp; RabbitMQ</h1>
+          <p data-i18n="hero.subtitle">
+            Inspect topics and queues, stream live messages, replay dead-letters safely, manage schemas and ACLs —
+            completely offline, encrypted locally, and built by devs for devs.
+          </p>
+          <div class="hero-cta">
+            <a href="#quickstart" class="btn btn-primary" data-i18n="hero.ctaStart">Get Started Locally</a>
+            <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn" data-i18n="hero.ctaRepo">
+              Explore Source on GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="origin" class="section">
+        <div class="container">
+          <h2 data-i18n="origin.title">The Origin: Built by Devs, for Devs</h2>
+          <p class="section-sub" data-i18n="origin.subtitle">
+            Debugging distributed messaging shouldn't require two heavy apps, extra Docker containers, or fragile CLI scripts.
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <h3 data-i18n="origin.c1Title">The Split-Tool Tax</h3>
+              <p data-i18n="origin.c1Desc">
+                One Java desktop client just for Kafka, another browser tab for RabbitMQ Management, and endless terminal one-liners.
+              </p>
+            </div>
+            <div class="card">
+              <h3 data-i18n="origin.c2Title">Safe, Local-First Debugging</h3>
+              <p data-i18n="origin.c2Desc">
+                Safe Peek (ack_requeue_true) without losing RabbitMQ messages, JSON Data Masking, and OS-level safeStorage encryption.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="capabilities" class="section">
+        <div class="container">
+          <h2 data-i18n="cap.title">Unified Capabilities</h2>
+          <p class="section-sub" data-i18n="cap.subtitle">
+            Switch between Kafka and RabbitMQ profiles from a single sidebar with edge-to-edge resizable workbench panels.
+          </p>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Apache Kafka</h3>
+              <ul>
+                <li data-i18n="cap.k1">Cluster Overview &amp; Brokers (Log Dirs, live Settings)</li>
+                <li data-i18n="cap.k2">Virtualized message table with JSON/HEX &amp; Data Masking</li>
+                <li data-i18n="cap.k3">Producer with null keys, batch up to 500k &amp; dynamic tokens</li>
+                <li data-i18n="cap.k4">Consumers, ACLs, Schema Registry, Connect &amp; ksqlDB</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>RabbitMQ</h3>
+              <ul>
+                <li data-i18n="cap.r1">Create, purge &amp; delete queues (classic, quorum, stream)</li>
+                <li data-i18n="cap.r2">Safe Peek &amp; Live Spy without losing or reordering messages</li>
+                <li data-i18n="cap.r3">DLQ grouping (x-death) &amp; throttled Replay with Dry Run</li>
+                <li data-i18n="cap.r4">SVG Topology Graph, Health Report &amp; Drain Forecast</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 data-i18n="cap.uTitle">Desktop &amp; Automation</h3>
+              <ul>
+                <li data-i18n="cap.u1">Dark Forge &amp; Light Forge themes + adjustable font size</li>
+                <li data-i18n="cap.u2">Multilingual UI (EN-US, PT-BR, ES-ES)</li>
+                <li data-i18n="cap.u3">DNS/TCP/TLS network diagnostics &amp; portable mode</li>
+                <li data-i18n="cap.u4">Loopback-only local automation API &amp; CLI</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart" class="section">
+        <div class="container">
+          <h2 data-i18n="qs.title">Quick Start &amp; Local CLI</h2>
+          <p class="section-sub" data-i18n="qs.subtitle">Run from source in seconds with Node.js 22+.</p>
+          <div class="code-block mono">
+            <pre>git clone https://github.com/claudsan/messagesmith.git
+cd messagesmith
+npm install
+npm test &amp;&amp; npm run dev</pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="section">
+        <div class="container">
+          <h2 data-i18n="priv.title">100% Local &amp; Open Source</h2>
+          <p class="section-sub" data-i18n="priv.subtitle">
+            Zero telemetry, zero cloud relays. All broker credentials are encrypted locally via Electron safeStorage.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <span>MessageSmith — MIT License</span>
+        <span>
+          Sibling Apps:
+          <a href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer">Hooksmith</a> •
+          <a href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer">LoadSmith</a>
+        </span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
