@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
-import { VirtualMessageList } from '@/components/common/VirtualMessageList';
+import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
 import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
 import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
 import { KsqlDbTab } from '@/components/kafka/KsqlDbTab';
@@ -96,6 +96,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [selectedTopic, setSelectedTopic] = useState<string>('');
   const [newTopicName, setNewTopicName] = useState('');
   const [messages, setMessages] = useState<KafkaMessageRecord[]>([]);
+  const [selectedMessage, setSelectedMessage] = useState<KafkaMessageRecord | null>(null);
   const [textFilter, setTextFilter] = useState('');
   const [applyMasking, setApplyMasking] = useState(true);
   const [streaming, setStreaming] = useState(false);
@@ -1065,31 +1066,85 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </button>
                   </div>
 
-                  <VirtualMessageList
-                    items={messages}
+                  <VirtualMessageTable
+                    rows={messages}
                     getKey={(m) => m.id}
-                    emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Stream".'
-                    renderItem={(m) => (
-                      <div className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
-                        <div className="flex items-center justify-between text-fg-muted">
-                          <span>
-                            p{m.partition} • offset {m.offset} • key: {m.key === null ? '<null>' : m.key || '""'}
+                    selectedKey={selectedMessage?.id}
+                    onSelect={(m) => setSelectedMessage(m)}
+                    emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Tail".'
+                    heightClass="h-64"
+                    columns={[
+                      {
+                        key: 'partition',
+                        header: 'Part',
+                        widthClass: 'w-14 shrink-0',
+                        render: (m) => <span className="text-info">p{m.partition}</span>,
+                      },
+                      {
+                        key: 'offset',
+                        header: 'Offset',
+                        widthClass: 'w-20 shrink-0',
+                        render: (m) => m.offset,
+                      },
+                      {
+                        key: 'key',
+                        header: 'Key',
+                        widthClass: 'w-28 shrink-0',
+                        render: (m) => (
+                          <span className="text-fg-muted">
+                            {m.key === null ? '<null>' : m.key || '""'}
                           </span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleLoadIntoProducer(m)}
-                              className="rounded border border-line bg-elevated px-1.5 py-0.5 text-[10px] text-brand hover:bg-hover"
-                            >
-                              Editar &amp; Reenviar
-                            </button>
-                            <span>{new Date(m.timestamp).toLocaleTimeString()}</span>
-                          </div>
-                        </div>
-                        <PayloadViewer value={m.value} />
-                      </div>
-                    )}
+                        ),
+                      },
+                      {
+                        key: 'value',
+                        header: 'Payload',
+                        widthClass: 'min-w-0 flex-1',
+                        render: (m) => (
+                          <span className="text-fg">
+                            {m.value === null ? '<null>' : m.value.replace(/\s+/g, ' ')}
+                          </span>
+                        ),
+                      },
+                      {
+                        key: 'size',
+                        header: 'Size',
+                        widthClass: 'w-16 shrink-0',
+                        align: 'right',
+                        render: (m) => <span className="text-fg-muted">{m.rawSizeBytes}B</span>,
+                      },
+                      {
+                        key: 'ts',
+                        header: 'Hora',
+                        widthClass: 'w-24 shrink-0',
+                        align: 'right',
+                        render: (m) => (
+                          <span className="text-fg-muted">
+                            {new Date(m.timestamp).toLocaleTimeString()}
+                          </span>
+                        ),
+                      },
+                    ]}
                   />
+
+                  {selectedMessage && (
+                    <div className="mt-3 rounded-lg border border-line bg-shell p-3">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-fg-muted">
+                        <span>
+                          p{selectedMessage.partition} • offset {selectedMessage.offset} • key:{' '}
+                          {selectedMessage.key === null ? '<null>' : selectedMessage.key || '""'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleLoadIntoProducer(selectedMessage)}
+                          className="rounded border border-line bg-elevated px-2 py-0.5 text-[11px] text-brand hover:bg-hover"
+                        >
+                          Editar &amp; Reenviar
+                        </button>
+                      </div>
+                      <PayloadViewer value={selectedMessage.value} />
+                    </div>
+                  )}
                 </div>
 
                 <div ref={producerRef} className="rounded-xl border border-line bg-panel p-4">

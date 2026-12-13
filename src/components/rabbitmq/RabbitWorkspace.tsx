@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type RabbitTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
-import { VirtualMessageList } from '@/components/common/VirtualMessageList';
+import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
 import { TopologyGraphSvg } from '@/components/rabbitmq/TopologyGraphSvg';
 import type {
   BrokerProfile,
@@ -51,6 +51,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [newQueueName, setNewQueueName] = useState('');
   const [newQueueType, setNewQueueType] = useState<'classic' | 'quorum' | 'stream'>('classic');
   const [peekMessages, setPeekMessages] = useState<RabbitMessageRecord[]>([]);
+  const [selectedPeek, setSelectedPeek] = useState<RabbitMessageRecord | null>(null);
   const [filterText, setFilterText] = useState('');
   const [filterRegex, setFilterRegex] = useState('');
   const [filterHeader, setFilterHeader] = useState('');
@@ -63,6 +64,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [spyActive, setSpyActive] = useState(false);
   const [spyFilter, setSpyFilter] = useState('');
   const [spyMessages, setSpyMessages] = useState<RabbitMessageRecord[]>([]);
+  const [selectedSpy, setSelectedSpy] = useState<RabbitMessageRecord | null>(null);
 
   // DLQ & Replay
   const [dlqGroups, setDlqGroups] = useState<RabbitDlqGroup[]>([]);
@@ -477,28 +479,61 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                  <VirtualMessageList
-                    items={peekMessages}
+                  <VirtualMessageTable
+                    rows={peekMessages}
                     getKey={(m) => m.id}
-                    maxHeightClass="h-80"
+                    selectedKey={selectedPeek?.id}
+                    onSelect={(m) => setSelectedPeek(m)}
+                    heightClass="h-64"
                     emptyText='Selecione uma fila e clique em "Safe Peek" para inspecionar sem perder mensagens.'
-                    renderItem={(m) => (
-                      <div className="rounded-lg border border-line bg-shell p-3 font-mono text-[11px]">
-                        <div className="flex items-center justify-between text-fg-muted">
-                          <span>
-                            exchange: {m.exchange || '(default)'} • rk: {m.routingKey}
-                          </span>
-                          <span>{m.sizeBytes} bytes</span>
-                        </div>
-                        <PayloadViewer value={m.payload} />
-                        {m.deaths && m.deaths.length > 0 && (
-                          <div className="mt-2 rounded bg-danger/10 px-2 py-1 text-[10px] text-danger">
-                            x-death: {m.deaths.map((d) => `${d.reason} (${d.count}x em ${d.queue})`).join(' | ')}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    columns={[
+                      {
+                        key: 'exchange',
+                        header: 'Exchange',
+                        widthClass: 'w-32 shrink-0',
+                        render: (m) => <span className="text-brand">{m.exchange || '(default)'}</span>,
+                      },
+                      {
+                        key: 'rk',
+                        header: 'Routing Key',
+                        widthClass: 'w-36 shrink-0',
+                        render: (m) => <span className="text-fg-muted">{m.routingKey}</span>,
+                      },
+                      {
+                        key: 'payload',
+                        header: 'Payload',
+                        widthClass: 'min-w-0 flex-1',
+                        render: (m) => m.payload.replace(/\s+/g, ' '),
+                      },
+                      {
+                        key: 'size',
+                        header: 'Size',
+                        widthClass: 'w-16 shrink-0',
+                        align: 'right',
+                        render: (m) => <span className="text-fg-muted">{m.sizeBytes}B</span>,
+                      },
+                    ]}
                   />
+
+                  {selectedPeek && (
+                    <div className="mt-3 rounded-lg border border-line bg-shell p-3">
+                      <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-fg-muted">
+                        <span>
+                          exchange: {selectedPeek.exchange || '(default)'} • rk: {selectedPeek.routingKey}
+                        </span>
+                        <span>{selectedPeek.sizeBytes} bytes</span>
+                      </div>
+                      <PayloadViewer value={selectedPeek.payload} />
+                      {selectedPeek.deaths && selectedPeek.deaths.length > 0 && (
+                        <div className="mt-2 rounded bg-danger/10 px-2 py-1 text-[10px] text-danger">
+                          x-death:{' '}
+                          {selectedPeek.deaths
+                            .map((d) => `${d.reason} (${d.count}x em ${d.queue})`)
+                            .join(' | ')}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Publicar Mensagem */}
@@ -675,22 +710,41 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </button>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-4">
-                <VirtualMessageList
-                  items={spyMessages}
+              <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
+                <VirtualMessageTable
+                  rows={spyMessages}
                   getKey={(m) => m.id}
-                  maxHeightClass="h-96"
+                  selectedKey={selectedSpy?.id}
+                  onSelect={(m) => setSelectedSpy(m)}
+                  heightClass="h-64"
                   emptyText="Inicie o Live Spy para acompanhar mensagens sem removê-las ou reordená-las na fila."
-                  renderItem={(m) => (
-                    <div className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
-                      <div className="flex justify-between text-fg-muted">
-                        <span>rk: {m.routingKey}</span>
-                        <span>{m.sizeBytes} bytes</span>
-                      </div>
-                      <PayloadViewer value={m.payload} />
-                    </div>
-                  )}
+                  columns={[
+                    {
+                      key: 'rk',
+                      header: 'Routing Key',
+                      widthClass: 'w-40 shrink-0',
+                      render: (m) => <span className="text-fg-muted">{m.routingKey}</span>,
+                    },
+                    {
+                      key: 'payload',
+                      header: 'Payload',
+                      widthClass: 'min-w-0 flex-1',
+                      render: (m) => m.payload.replace(/\s+/g, ' '),
+                    },
+                    {
+                      key: 'size',
+                      header: 'Size',
+                      widthClass: 'w-16 shrink-0',
+                      align: 'right',
+                      render: (m) => <span className="text-fg-muted">{m.sizeBytes}B</span>,
+                    },
+                  ]}
                 />
+                {selectedSpy && (
+                  <div className="rounded-lg border border-line bg-shell p-3">
+                    <PayloadViewer value={selectedSpy.payload} />
+                  </div>
+                )}
               </div>
             </div>
           )}
