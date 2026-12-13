@@ -1,4 +1,4 @@
-import { Minus, Square, X, Layers, Radio, Sun, Moon } from 'lucide-react';
+import { Minus, Square, X, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useAppStore } from '@/store/useAppStore';
@@ -7,7 +7,7 @@ import logoLight from '@/assets/brand/logo-white.png';
 
 export function TitleBar() {
   const { t } = useTranslation();
-  const { activeModule, setActiveModule, theme, toggleTheme, fontSize, setFontSize } = useAppStore();
+  const { theme, toggleTheme, fontSize, setFontSize } = useAppStore();
 
   return (
     <header className="app-drag flex h-14 shrink-0 items-center justify-between border-b border-line bg-panel px-4">
@@ -18,32 +18,6 @@ export function TitleBar() {
           alt="MessageSmith"
           className="h-9 w-auto rounded object-contain"
         />
-      </div>
-
-      {/* Alternador de Módulo Principal (Kafka <-> RabbitMQ) */}
-      <div className="app-no-drag flex items-center rounded-lg border border-line bg-shell p-1">
-        <button
-          type="button"
-          onClick={() => setActiveModule('kafka')}
-          className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${activeModule === 'kafka'
-            ? 'bg-brand text-white shadow-brand'
-            : 'text-fg-muted hover:text-fg'
-            }`}
-        >
-          <Radio className="h-3.5 w-3.5" />
-          Apache Kafka
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveModule('rabbitmq')}
-          className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${activeModule === 'rabbitmq'
-            ? 'bg-brand text-white shadow-brand'
-            : 'text-fg-muted hover:text-fg'
-            }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          RabbitMQ
-        </button>
       </div>
 
       {/* Controle de Fonte + Idioma + Tema + Controles nativos da janela */}

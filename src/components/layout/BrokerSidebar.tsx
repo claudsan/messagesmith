@@ -1,4 +1,4 @@
-import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2, Pencil } from 'lucide-react';
+import { Plus, Plug, Unplug, Trash2, ShieldAlert, Loader2, Pencil, Radio, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
 import { useAppStore } from '@/store/useAppStore';
@@ -28,7 +28,6 @@ export function BrokerSidebar() {
     440,
   );
   const {
-    activeModule,
     brokers,
     activeBrokerId,
     statuses,
@@ -40,8 +39,6 @@ export function BrokerSidebar() {
     deleteBroker,
   } = useAppStore();
 
-  const filtered = brokers.filter((b) => b.kind === activeModule);
-
   return (
     <div className="flex shrink-0">
       <aside
@@ -50,7 +47,7 @@ export function BrokerSidebar() {
       >
       <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-          {activeModule === 'kafka' ? t('sidebar.profilesKafka') : t('sidebar.profilesRabbit')}
+          {t('sidebar.profilesAll')}
         </span>
         <button
           type="button"
@@ -63,12 +60,12 @@ export function BrokerSidebar() {
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
-        {filtered.length === 0 ? (
+        {brokers.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-fg-muted">
-            {activeModule === 'kafka' ? t('sidebar.emptyKafka') : t('sidebar.emptyRabbit')}
+            {t('sidebar.emptyAll')}
           </div>
         ) : (
-          filtered.map((broker) => {
+          brokers.map((broker) => {
             const status = statuses[broker.id] ?? 'disconnected';
             const connError = connectionErrors[broker.id];
             const isActive = broker.id === activeBrokerId;
@@ -99,7 +96,23 @@ export function BrokerSidebar() {
                   </span>
                 </div>
 
-                <div className="mt-1 truncate font-mono text-[11px] text-fg-muted">{endpoint}</div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-[11px] text-fg-muted">{endpoint}</span>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase ${
+                      broker.kind === 'kafka'
+                        ? 'bg-brand-soft text-brand'
+                        : 'bg-info/15 text-info'
+                    }`}
+                  >
+                    {broker.kind === 'kafka' ? (
+                      <Radio className="h-2.5 w-2.5" />
+                    ) : (
+                      <Layers className="h-2.5 w-2.5" />
+                    )}
+                    {broker.kind === 'kafka' ? 'Kafka' : 'RabbitMQ'}
+                  </span>
+                </div>
 
                 {status === 'error' && (
                   <div

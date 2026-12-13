@@ -10,9 +10,11 @@
     "close": "Cerrar"
   },
   "sidebar": {
+    "profilesAll": "Perfiles",
     "profilesKafka": "Perfiles Kafka",
     "profilesRabbit": "Perfiles RabbitMQ",
     "new": "Nuevo",
+    "emptyAll": "Ningún bróker configurado.",
     "emptyKafka": "No hay bróker configurado para Kafka.",
     "emptyRabbit": "No hay bróker configurado para RabbitMQ.",
     "connect": "Conectar",
