@@ -7,14 +7,14 @@
  *
  * Carrega o renderer de produção (dist/index.html) com um preload mock
  * (dados de demonstração) e navega pela UI capturando as telas principais
- * em page/assets/screenshots/.
+ * em docs/assets/screenshots/.
  */
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const OUT_DIR = path.join(ROOT, 'page', 'assets', 'screenshots');
+const OUT_DIR = path.join(ROOT, 'docs', 'assets', 'screenshots');
 const WIDTH = 1600;
 const HEIGHT = 960;
 

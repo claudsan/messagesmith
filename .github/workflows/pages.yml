@@ -26,13 +26,13 @@ jobs:
         with:
           enablement: true
 
-      - name: Verify static files in page
-        run: ls -la ./page
+      - name: Verify static files in docs
+        run: ls -la ./docs
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./page
+          path: ./docs
 
   deploy:
     needs: build
