@@ -562,7 +562,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 type="button"
                 disabled={status === 'connecting'}
                 onClick={() => void connectBroker(broker.id)}
-                className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+                className="mt-4 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover disabled:opacity-50"
               >
                 {status === 'connecting' ? t('sidebar.connecting') : t('kafka.connectButton')}
               </button>
@@ -1295,7 +1295,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         type="button"
                         onClick={() => void handleProduce()}
                         disabled={!selectedTopic}
-                        className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-4 py-1.5 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-1.5 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover disabled:opacity-50"
                       >
                         <Send className="h-3.5 w-3.5" />
                         Enviar

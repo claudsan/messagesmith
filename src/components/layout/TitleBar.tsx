@@ -26,7 +26,7 @@ export function TitleBar() {
           type="button"
           onClick={() => setActiveModule('kafka')}
           className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${activeModule === 'kafka'
-            ? 'bg-forge-gradient text-white shadow-brand'
+            ? 'bg-brand text-white shadow-brand'
             : 'text-fg-muted hover:text-fg'
             }`}
         >
@@ -37,7 +37,7 @@ export function TitleBar() {
           type="button"
           onClick={() => setActiveModule('rabbitmq')}
           className={`flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${activeModule === 'rabbitmq'
-            ? 'bg-forge-gradient text-white shadow-brand'
+            ? 'bg-brand text-white shadow-brand'
             : 'text-fg-muted hover:text-fg'
             }`}
         >

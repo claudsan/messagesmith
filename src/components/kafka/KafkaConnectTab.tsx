@@ -89,7 +89,7 @@ export function KafkaConnectTab({
           <button
             type="button"
             onClick={() => void handleUpsert()}
-            className="flex items-center gap-1 rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95"
+            className="flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
           >
             <Plus className="h-3.5 w-3.5" /> Salvar Conector
           </button>

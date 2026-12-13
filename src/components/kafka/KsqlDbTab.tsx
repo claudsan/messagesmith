@@ -64,7 +64,7 @@ export function KsqlDbTab({
               type="button"
               onClick={() => void runStatement()}
               disabled={loading}
-              className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
             >
               <Play className="h-3 w-3" /> Executar
             </button>

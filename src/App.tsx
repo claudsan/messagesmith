@@ -88,7 +88,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setNewConnectionOpen(true)}
-              className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95"
+              className="mt-4 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover"
             >
               {t('app.newConnection')}
             </button>

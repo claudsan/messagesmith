@@ -356,7 +356,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 type="button"
                 disabled={status === 'connecting'}
                 onClick={() => void connectBroker(broker.id)}
-                className="mt-4 rounded-lg bg-forge-gradient px-4 py-2 text-xs font-semibold text-white shadow-brand hover:opacity-95 disabled:opacity-50"
+                className="mt-4 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover disabled:opacity-50"
               >
                 {status === 'connecting' ? t('sidebar.connecting') : t('rabbitmq.connectButton')}
               </button>
@@ -498,7 +498,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                     type="button"
                     onClick={() => void handleSafePeek()}
                     disabled={!selectedQueue || loading}
-                    className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                   >
                     <Play className="h-3 w-3" /> Safe Peek
                   </button>
@@ -603,7 +603,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                       type="button"
                       onClick={() => void handlePublishMessage()}
                       disabled={!pubRoutingKey.trim() && !selectedQueue}
-                      className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-4 py-1.5 font-semibold text-white hover:opacity-95 disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                     >
                       <Send className="h-3.5 w-3.5" /> Enviar Mensagem
                     </button>
@@ -840,7 +840,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   <button
                     type="button"
                     onClick={() => void handleCreateBinding()}
-                    className="shrink-0 rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95"
+                    className="shrink-0 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
                   >
                     + Binding
                   </button>
