@@ -96,10 +96,10 @@ export function VirtualMessageTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-shell">
-      <div className="min-w-max">
+    <div className={`${heightClass} flex flex-col overflow-x-auto overflow-y-hidden rounded-lg border border-line bg-shell`}>
+      <div className="flex min-h-0 min-w-max flex-1 flex-col">
         {/* Cabeçalho fixo da tabela com alças de redimensionamento */}
-        <div className="flex items-stretch border-b border-[color:var(--grid-line)] bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
+        <div className="flex shrink-0 items-stretch border-b border-[color:var(--grid-line)] bg-elevated font-mono text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
           {columns.map((col, idx) => (
             <div
               key={col.key}
@@ -122,7 +122,7 @@ export function VirtualMessageTable<T>({
         </div>
 
         {/* Corpo virtualizado */}
-        <div ref={parentRef} className={`${heightClass} overflow-y-auto`}>
+        <div ref={parentRef} className="min-h-0 flex-1 overflow-y-auto">
           <div
             style={{
               height: `${virtualizer.getTotalSize()}px`,
