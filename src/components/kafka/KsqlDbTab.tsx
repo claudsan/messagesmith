@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
+import { PayloadViewer } from '@/components/common/PayloadViewer';
 
 const QUICK_STATEMENTS = [
   'SHOW STREAMS;',
@@ -83,9 +84,7 @@ export function KsqlDbTab({
       {result && (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {viewMode === 'json' ? (
-            <pre className="max-h-96 overflow-auto font-mono text-[11px] text-fg selectable">
-              {JSON.stringify(result.rows, null, 2)}
-            </pre>
+            <PayloadViewer value={JSON.stringify(result.rows, null, 2)} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs">

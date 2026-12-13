@@ -1536,9 +1536,9 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
                 {diagResult && (
-                  <pre className="mt-3 rounded-lg border border-line bg-shell p-3 font-mono text-[11px] text-fg selectable">
-                    {JSON.stringify(diagResult, null, 2)}
-                  </pre>
+                  <div className="mt-3">
+                    <PayloadViewer value={JSON.stringify(diagResult, null, 2)} />
+                  </div>
                 )}
 
                 {/* Regras de Data Masking */}
