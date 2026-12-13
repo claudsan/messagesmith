@@ -84,7 +84,7 @@ export function VirtualMessageTable<T>({
     const hasExplicitWidth = colWidths[col.key] !== undefined;
     const widthCls = hasExplicitWidth ? 'shrink-0' : (col.widthClass ?? 'min-w-[360px] flex-1');
     const borderCls = isLast ? '' : 'border-r border-[color:var(--grid-line)]';
-    return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} whitespace-nowrap px-2`;
+    return `${widthCls} ${borderCls} ${col.align === 'right' ? 'text-right' : 'text-left'} overflow-hidden whitespace-nowrap px-2`;
   };
 
   if (rows.length === 0) {
@@ -163,7 +163,7 @@ export function VirtualMessageTable<T>({
                         col.align === 'right' ? 'justify-end' : 'justify-start'
                       }`}
                     >
-                      <span>{col.render(row)}</span>
+                      <span className="min-w-0 truncate">{col.render(row)}</span>
                     </div>
                   ))}
                 </div>
