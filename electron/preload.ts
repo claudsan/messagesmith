@@ -72,6 +72,7 @@ const api: MessageSmithApi = {
     createQueue: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_QUEUE_CREATE, brokerId, params),
     deleteQueue: (brokerId, vhost, queue) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_QUEUE_DELETE, brokerId, vhost, queue),
     purgeQueue: (brokerId, vhost, queue) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_QUEUE_PURGE, brokerId, vhost, queue),
+    publishMessage: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_PUBLISH, brokerId, params),
     safePeek: (brokerId, req) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_SAFE_PEEK, brokerId, req),
     getDlqGroups: (brokerId, vhost, queue) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_DLQ_GROUPS, brokerId, vhost, queue),
     replayMessages: (brokerId, req) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_REPLAY, brokerId, req),

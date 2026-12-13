@@ -191,6 +191,39 @@ export class RabbitService {
     });
   }
 
+  public async publishMessage(
+    brokerId: string,
+    params: {
+      vhost: string;
+      exchange: string;
+      routingKey: string;
+      payload: string;
+      contentType?: string;
+      headers?: Record<string, string>;
+    },
+  ): Promise<void> {
+    const cfg = this.getConfig(brokerId);
+    const password = this.store.resolveSecret(cfg.passwordRef) ?? 'guest';
+    const url = new URL(cfg.amqpUrl);
+    url.username = cfg.username;
+    url.password = password;
+    url.pathname = params.vhost === '/' ? '/' : `/${encodeURIComponent(params.vhost)}`;
+
+    const conn = await amqp.connect(url.toString());
+    const channel = await conn.createConfirmChannel();
+    try {
+      channel.publish(params.exchange, params.routingKey, Buffer.from(params.payload, 'utf8'), {
+        contentType: params.contentType || 'application/json',
+        headers: params.headers ?? {},
+        persistent: true,
+      });
+      await channel.waitForConfirms();
+    } finally {
+      await channel.close().catch(() => undefined);
+      await conn.close().catch(() => undefined);
+    }
+  }
+
   public async safePeek(brokerId: string, req: RabbitSafePeekRequest): Promise<RabbitMessageRecord[]> {
     const encodedVhost = encodeURIComponent(req.vhost || '/');
     const encodedQueue = encodeURIComponent(req.queue);

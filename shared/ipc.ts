@@ -91,6 +91,7 @@ export const IPC_CHANNELS = {
   RABBIT_QUEUE_CREATE: 'rabbit:queue-create',
   RABBIT_QUEUE_DELETE: 'rabbit:queue-delete',
   RABBIT_QUEUE_PURGE: 'rabbit:queue-purge',
+  RABBIT_PUBLISH: 'rabbit:publish',
   RABBIT_SAFE_PEEK: 'rabbit:safe-peek',
   RABBIT_DLQ_GROUPS: 'rabbit:dlq-groups',
   RABBIT_REPLAY: 'rabbit:replay',
@@ -206,6 +207,17 @@ export interface MessageSmithApi {
     ) => Promise<IpcResult<void>>;
     deleteQueue: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<void>>;
     purgeQueue: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<void>>;
+    publishMessage: (
+      brokerId: string,
+      params: {
+        vhost: string;
+        exchange: string;
+        routingKey: string;
+        payload: string;
+        contentType?: string;
+        headers?: Record<string, string>;
+      },
+    ) => Promise<IpcResult<void>>;
     safePeek: (brokerId: string, req: RabbitSafePeekRequest) => Promise<IpcResult<RabbitMessageRecord[]>>;
     getDlqGroups: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<RabbitDlqGroup[]>>;
     replayMessages: (brokerId: string, req: RabbitReplayRequest) => Promise<IpcResult<RabbitReplayResult>>;

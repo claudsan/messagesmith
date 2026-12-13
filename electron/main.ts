@@ -292,6 +292,21 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.RABBIT_QUEUE_PURGE, (_ev, brokerId: string, vhost: string, queue: string) =>
     wrapIpc(() => rabbitService.purgeQueue(brokerId, vhost, queue)),
   );
+  ipcMain.handle(
+    IPC_CHANNELS.RABBIT_PUBLISH,
+    (
+      _ev,
+      brokerId: string,
+      params: {
+        vhost: string;
+        exchange: string;
+        routingKey: string;
+        payload: string;
+        contentType?: string;
+        headers?: Record<string, string>;
+      },
+    ) => wrapIpc(() => rabbitService.publishMessage(brokerId, params)),
+  );
   ipcMain.handle(IPC_CHANNELS.RABBIT_SAFE_PEEK, (_ev, brokerId: string, req: RabbitSafePeekRequest) =>
     wrapIpc(() => rabbitService.safePeek(brokerId, req)),
   );

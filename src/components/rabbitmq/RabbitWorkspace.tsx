@@ -52,6 +52,10 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [filterText, setFilterText] = useState('');
   const [filterRegex, setFilterRegex] = useState('');
   const [filterHeader, setFilterHeader] = useState('');
+  const [pubExchange, setPubExchange] = useState('');
+  const [pubRoutingKey, setPubRoutingKey] = useState('');
+  const [pubPayload, setPubPayload] = useState('{"event":"test","ts":"now"}');
+  const [pubFeedback, setPubFeedback] = useState<string | null>(null);
 
   // Live Spy
   const [spyActive, setSpyActive] = useState(false);
@@ -132,6 +136,26 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
       void loadQueues();
     } else {
       setError(res.error ?? 'Falha ao esvaziar fila');
+    }
+  };
+
+  const handlePublishMessage = async () => {
+    const rk = pubRoutingKey.trim() || selectedQueue;
+    if (!rk || !window.messagesmith) return;
+    setError(null);
+    setPubFeedback(null);
+    const res = await window.messagesmith.rabbitmq.publishMessage(broker.id, {
+      vhost: defaultVhost,
+      exchange: pubExchange.trim(),
+      routingKey: rk,
+      payload: pubPayload,
+      contentType: 'application/json',
+    });
+    if (res.ok) {
+      setPubFeedback(`Mensagem publicada em "${pubExchange.trim() || '(default)'}" → "${rk}".`);
+      void loadQueues();
+    } else {
+      setError(res.error ?? 'Falha ao publicar mensagem');
     }
   };
 
@@ -417,8 +441,9 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-panel p-4 xl:col-span-2">
-                <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="space-y-4 xl:col-span-2">
+                <div className="rounded-xl border border-line bg-panel p-4">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={filterText}
@@ -450,28 +475,69 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                <VirtualMessageList
-                  items={peekMessages}
-                  getKey={(m) => m.id}
-                  maxHeightClass="h-96"
-                  emptyText='Selecione uma fila e clique em "Safe Peek" para inspecionar sem perder mensagens.'
-                  renderItem={(m) => (
-                    <div className="rounded-lg border border-line bg-shell p-3 font-mono text-[11px]">
-                      <div className="flex items-center justify-between text-fg-muted">
-                        <span>
-                          exchange: {m.exchange || '(default)'} • rk: {m.routingKey}
-                        </span>
-                        <span>{m.sizeBytes} bytes</span>
-                      </div>
-                      <PayloadViewer value={m.payload} />
-                      {m.deaths && m.deaths.length > 0 && (
-                        <div className="mt-2 rounded bg-danger/10 px-2 py-1 text-[10px] text-danger">
-                          x-death: {m.deaths.map((d) => `${d.reason} (${d.count}x em ${d.queue})`).join(' | ')}
+                  <VirtualMessageList
+                    items={peekMessages}
+                    getKey={(m) => m.id}
+                    maxHeightClass="h-80"
+                    emptyText='Selecione uma fila e clique em "Safe Peek" para inspecionar sem perder mensagens.'
+                    renderItem={(m) => (
+                      <div className="rounded-lg border border-line bg-shell p-3 font-mono text-[11px]">
+                        <div className="flex items-center justify-between text-fg-muted">
+                          <span>
+                            exchange: {m.exchange || '(default)'} • rk: {m.routingKey}
+                          </span>
+                          <span>{m.sizeBytes} bytes</span>
                         </div>
-                      )}
-                    </div>
-                  )}
-                />
+                        <PayloadViewer value={m.payload} />
+                        {m.deaths && m.deaths.length > 0 && (
+                          <div className="mt-2 rounded bg-danger/10 px-2 py-1 text-[10px] text-danger">
+                            x-death: {m.deaths.map((d) => `${d.reason} (${d.count}x em ${d.queue})`).join(' | ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+
+                {/* Publicar Mensagem */}
+                <div className="rounded-xl border border-line bg-panel p-4 text-xs">
+                  <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Enviar Mensagem {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
+                  </h3>
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={pubExchange}
+                      onChange={(e) => setPubExchange(e.target.value)}
+                      placeholder="Exchange (vazio = envio direto para fila)"
+                      className="min-w-[160px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    />
+                    <input
+                      type="text"
+                      value={pubRoutingKey}
+                      onChange={(e) => setPubRoutingKey(e.target.value)}
+                      placeholder={selectedQueue ? `Routing Key (padrão: ${selectedQueue})` : 'Routing Key / Nome da Fila'}
+                      className="min-w-[160px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    />
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={pubPayload}
+                    onChange={(e) => setPubPayload(e.target.value)}
+                    className="w-full rounded-lg border border-line bg-shell p-2.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className="text-[11px] text-ok">{pubFeedback}</span>
+                    <button
+                      type="button"
+                      onClick={() => void handlePublishMessage()}
+                      disabled={!pubRoutingKey.trim() && !selectedQueue}
+                      className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-4 py-1.5 font-semibold text-white hover:opacity-95 disabled:opacity-50"
+                    >
+                      <Send className="h-3.5 w-3.5" /> Enviar Mensagem
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           )}
