@@ -992,9 +992,9 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-shell">
+              <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-shell">
                 {selectedTopic && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-4 py-2">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-4 py-2">
                     <span className="font-mono text-xs font-semibold text-fg">{selectedTopic}</span>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <button
@@ -1034,8 +1034,8 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </div>
                 )}
 
-                <div className="border-b border-line bg-panel p-3">
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-line bg-panel p-3">
+                  <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
                     <input
                       type="text"
                       value={textFilter}
@@ -1091,7 +1091,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </button>
                   </div>
 
-                  <div style={{ height: `${msgTableHeight}px` }} className="overflow-hidden">
+                  <div className="min-h-0 flex-1 overflow-hidden">
                     <VirtualMessageTable
                       rows={messages}
                       getKey={(m) => m.id}
@@ -1162,7 +1162,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   />
 
                   {selectedMessage && (
-                    <div className="mt-3 rounded-lg border border-line bg-shell p-3">
+                    <div className="mt-2 max-h-60 shrink-0 overflow-y-auto rounded-lg border border-line bg-shell p-3">
                       <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-fg-muted">
                         <span>
                           p{selectedMessage.partition} • offset {selectedMessage.offset} • key:{' '}
@@ -1181,7 +1181,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   )}
                 </div>
 
-                <div ref={producerRef} className="bg-panel p-3">
+                <div ref={producerRef} className="shrink-0 bg-panel p-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                       Produzir Mensagem {selectedTopic ? `→ ${selectedTopic}` : ''}

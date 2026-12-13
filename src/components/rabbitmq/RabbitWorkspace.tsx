@@ -470,9 +470,9 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-shell">
-                <div className="border-b border-line bg-panel p-3">
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-shell">
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-line bg-panel p-3">
+                  <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={filterText}
@@ -504,7 +504,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
-                  <div style={{ height: `${peekTableHeight}px` }} className="overflow-hidden">
+                  <div className="min-h-0 flex-1 overflow-hidden">
                     <VirtualMessageTable
                       rows={peekMessages}
                       getKey={(m) => m.id}
@@ -550,7 +550,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   />
 
                   {selectedPeek && (
-                    <div className="mt-3 rounded-lg border border-line bg-shell p-3">
+                    <div className="mt-2 max-h-60 shrink-0 overflow-y-auto rounded-lg border border-line bg-shell p-3">
                       <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-fg-muted">
                         <span>
                           exchange: {selectedPeek.exchange || '(default)'} • rk: {selectedPeek.routingKey}
@@ -571,7 +571,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
 
                 {/* Publicar Mensagem */}
-                <div className="bg-panel p-3 text-xs">
+                <div className="shrink-0 bg-panel p-3 text-xs">
                   <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     Enviar Mensagem {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
                   </h3>
