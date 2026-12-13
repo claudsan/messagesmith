@@ -70,6 +70,8 @@ const api: MessageSmithApi = {
     getDlqGroups: (brokerId, vhost, queue) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_DLQ_GROUPS, brokerId, vhost, queue),
     replayMessages: (brokerId, req) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_REPLAY, brokerId, req),
     getTopology: (brokerId, vhost) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_TOPOLOGY_GET, brokerId, vhost),
+    createExchange: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_EXCHANGE_CREATE, brokerId, params),
+    createBinding: (brokerId, params) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_BINDING_CREATE, brokerId, params),
     getHealthReport: (brokerId, vhost) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_HEALTH_REPORT, brokerId, vhost),
     getDrainForecast: (brokerId, vhost) => ipcRenderer.invoke(IPC_CHANNELS.RABBIT_DRAIN_FORECAST, brokerId, vhost),
   },

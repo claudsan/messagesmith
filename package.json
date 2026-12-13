@@ -11,6 +11,7 @@
     "dev:electron": "wait-on http://localhost:5173 && cross-env NODE_ENV=development electron .",
     "build": "tsc -b tsconfig.json tsconfig.node.json && vite build && tsc -p tsconfig.node.json",
     "typecheck": "tsc -b tsconfig.json tsconfig.node.json --noEmit",
+    "test": "vitest run",
     "preview": "vite preview",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder --publish never"
@@ -107,6 +108,7 @@
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
     "vite": "^6.0.0",
+    "vitest": "^5.1.2",
     "wait-on": "^8.0.1"
   }
 }

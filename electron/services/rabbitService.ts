@@ -376,6 +376,38 @@ export class RabbitService {
     };
   }
 
+  public async createExchange(
+    brokerId: string,
+    params: { vhost: string; name: string; type: 'direct' | 'fanout' | 'topic' | 'headers'; durable: boolean },
+  ): Promise<void> {
+    const vhost = encodeURIComponent(params.vhost || '/');
+    const name = encodeURIComponent(params.name);
+    await this.mgmtFetch<unknown>(brokerId, `/api/exchanges/${vhost}/${name}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        type: params.type,
+        durable: params.durable,
+        auto_delete: false,
+      }),
+    });
+  }
+
+  public async createBinding(
+    brokerId: string,
+    params: { vhost: string; source: string; destination: string; routingKey: string },
+  ): Promise<void> {
+    const vhost = encodeURIComponent(params.vhost || '/');
+    const src = encodeURIComponent(params.source);
+    const dst = encodeURIComponent(params.destination);
+    await this.mgmtFetch<unknown>(brokerId, `/api/bindings/${vhost}/e/${src}/q/${dst}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        routing_key: params.routingKey,
+        arguments: {},
+      }),
+    });
+  }
+
   public async getHealthReport(brokerId: string, vhost?: string): Promise<RabbitHealthFinding[]> {
     const [nodes, queues] = await Promise.all([
       this.listNodes(brokerId).catch(() => []),

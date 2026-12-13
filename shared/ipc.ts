@@ -89,6 +89,8 @@ export const IPC_CHANNELS = {
   RABBIT_DLQ_GROUPS: 'rabbit:dlq-groups',
   RABBIT_REPLAY: 'rabbit:replay',
   RABBIT_TOPOLOGY_GET: 'rabbit:topology-get',
+  RABBIT_EXCHANGE_CREATE: 'rabbit:exchange-create',
+  RABBIT_BINDING_CREATE: 'rabbit:binding-create',
   RABBIT_HEALTH_REPORT: 'rabbit:health-report',
   RABBIT_DRAIN_FORECAST: 'rabbit:drain-forecast',
 
@@ -193,6 +195,14 @@ export interface MessageSmithApi {
     getDlqGroups: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<RabbitDlqGroup[]>>;
     replayMessages: (brokerId: string, req: RabbitReplayRequest) => Promise<IpcResult<RabbitReplayResult>>;
     getTopology: (brokerId: string, vhost: string) => Promise<IpcResult<RabbitTopologyGraph>>;
+    createExchange: (
+      brokerId: string,
+      params: { vhost: string; name: string; type: 'direct' | 'fanout' | 'topic' | 'headers'; durable: boolean },
+    ) => Promise<IpcResult<void>>;
+    createBinding: (
+      brokerId: string,
+      params: { vhost: string; source: string; destination: string; routingKey: string },
+    ) => Promise<IpcResult<void>>;
     getHealthReport: (brokerId: string, vhost?: string) => Promise<IpcResult<RabbitHealthFinding[]>>;
     getDrainForecast: (brokerId: string, vhost?: string) => Promise<IpcResult<RabbitDrainForecast[]>>;
   };

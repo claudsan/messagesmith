@@ -278,6 +278,19 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.RABBIT_TOPOLOGY_GET, (_ev, brokerId: string, vhost: string) =>
     wrapIpc(() => rabbitService.getTopology(brokerId, vhost)),
   );
+  ipcMain.handle(
+    IPC_CHANNELS.RABBIT_EXCHANGE_CREATE,
+    (
+      _ev,
+      brokerId: string,
+      params: { vhost: string; name: string; type: 'direct' | 'fanout' | 'topic' | 'headers'; durable: boolean },
+    ) => wrapIpc(() => rabbitService.createExchange(brokerId, params)),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.RABBIT_BINDING_CREATE,
+    (_ev, brokerId: string, params: { vhost: string; source: string; destination: string; routingKey: string }) =>
+      wrapIpc(() => rabbitService.createBinding(brokerId, params)),
+  );
   ipcMain.handle(IPC_CHANNELS.RABBIT_HEALTH_REPORT, (_ev, brokerId: string, vhost?: string) =>
     wrapIpc(() => rabbitService.getHealthReport(brokerId, vhost)),
   );

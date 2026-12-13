@@ -43,6 +43,8 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [selectedQueue, setSelectedQueue] = useState('');
   const [peekMessages, setPeekMessages] = useState<RabbitMessageRecord[]>([]);
   const [filterText, setFilterText] = useState('');
+  const [filterRegex, setFilterRegex] = useState('');
+  const [filterHeader, setFilterHeader] = useState('');
 
   // Live Spy
   const [spyActive, setSpyActive] = useState(false);
@@ -60,6 +62,11 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
   // Topologia & Health
   const [topology, setTopology] = useState<RabbitTopologyGraph | null>(null);
+  const [newExName, setNewExName] = useState('');
+  const [newExType, setNewExType] = useState<'direct' | 'fanout' | 'topic' | 'headers'>('topic');
+  const [bindSource, setBindSource] = useState('');
+  const [bindDest, setBindDest] = useState('');
+  const [bindRk, setBindRk] = useState('');
   const [findings, setFindings] = useState<RabbitHealthFinding[]>([]);
   const [forecasts, setForecasts] = useState<RabbitDrainForecast[]>([]);
 
@@ -81,12 +88,19 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
     if (!selectedQueue || !window.messagesmith) return;
     setLoading(true);
     setError(null);
+    const hasFilter = filterText || filterRegex || filterHeader;
     const res = await window.messagesmith.rabbitmq.safePeek(broker.id, {
       vhost: defaultVhost,
       queue: selectedQueue,
       count: 50,
       requeueMode: 'ack_requeue_true',
-      filter: filterText ? { text: filterText } : undefined,
+      filter: hasFilter
+        ? {
+            text: filterText || undefined,
+            regex: filterRegex || undefined,
+            headerKey: filterHeader || undefined,
+          }
+        : undefined,
     });
     if (res.ok && res.data) setPeekMessages(res.data);
     else setError(res.error ?? 'Falha no Safe Peek');
@@ -150,15 +164,50 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
     return () => unsub?.();
   }, [broker.id]);
 
+  const loadTopology = async () => {
+    const r = await window.messagesmith?.rabbitmq.getTopology(broker.id, defaultVhost);
+    if (r?.ok && r.data) setTopology(r.data);
+    else if (r && !r.ok) setError(r.error ?? 'Erro ao carregar topologia');
+  };
+
+  const handleCreateExchange = async () => {
+    if (!newExName.trim() || !window.messagesmith) return;
+    const res = await window.messagesmith.rabbitmq.createExchange(broker.id, {
+      vhost: defaultVhost,
+      name: newExName.trim(),
+      type: newExType,
+      durable: true,
+    });
+    if (res.ok) {
+      setNewExName('');
+      void loadTopology();
+    } else {
+      setError(res.error ?? 'Erro ao criar exchange');
+    }
+  };
+
+  const handleCreateBinding = async () => {
+    if (!bindSource.trim() || !bindDest.trim() || !window.messagesmith) return;
+    const res = await window.messagesmith.rabbitmq.createBinding(broker.id, {
+      vhost: defaultVhost,
+      source: bindSource.trim(),
+      destination: bindDest.trim(),
+      routingKey: bindRk.trim(),
+    });
+    if (res.ok) {
+      setBindRk('');
+      void loadTopology();
+    } else {
+      setError(res.error ?? 'Erro ao criar binding');
+    }
+  };
+
   useEffect(() => {
     setError(null);
     if (rabbitTab === 'queues' || rabbitTab === 'dlq' || rabbitTab === 'livespy') {
       void loadQueues();
     } else if (rabbitTab === 'topology') {
-      void window.messagesmith?.rabbitmq.getTopology(broker.id, defaultVhost).then((r) => {
-        if (r.ok && r.data) setTopology(r.data);
-        else if (!r.ok) setError(r.error ?? 'Erro ao carregar topologia');
-      });
+      void loadTopology();
     } else if (rabbitTab === 'health') {
       void Promise.all([
         window.messagesmith?.rabbitmq.getHealthReport(broker.id, defaultVhost),
@@ -239,13 +288,27 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
               </div>
 
               <div className="rounded-xl border border-line bg-panel p-4 lg:col-span-2">
-                <div className="mb-3 flex items-center gap-2">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
-                    placeholder="Filtrar payload, routing key ou headers..."
-                    className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
+                    placeholder="Texto..."
+                    className="min-w-[140px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={filterRegex}
+                    onChange={(e) => setFilterRegex(e.target.value)}
+                    placeholder="Regex (ex.: order_\\d+)"
+                    className="w-36 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={filterHeader}
+                    onChange={(e) => setFilterHeader(e.target.value)}
+                    placeholder="Header key"
+                    className="w-28 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
                   />
                   <button
                     type="button"
@@ -253,7 +316,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                     disabled={!selectedQueue || loading}
                     className="flex items-center gap-1.5 rounded-lg bg-forge-gradient px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
                   >
-                    <Play className="h-3 w-3" /> Safe Peek (Requeue)
+                    <Play className="h-3 w-3" /> Safe Peek
                   </button>
                 </div>
 
@@ -437,37 +500,101 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {rabbitTab === 'topology' && (
-            <div className="rounded-xl border border-line bg-panel p-4">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                Grafo Visual &amp; Bindings ({defaultVhost})
-              </h3>
-              {!topology ? (
-                <p className="text-xs text-fg-muted">Carregando topologia...</p>
-              ) : (
-                <>
-                  <TopologyGraphSvg topology={topology} />
-                  <table className="w-full text-left font-mono text-xs">
-                    <thead className="border-b border-line text-fg-muted">
-                      <tr>
-                        <th className="py-2">Exchange Origem</th>
-                        <th className="py-2">Routing Key</th>
-                        <th className="py-2">Destino</th>
-                        <th className="py-2">Tipo</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {topology.bindings.map((b, i) => (
-                        <tr key={`${b.source}-${b.destination}-${i}`}>
-                          <td className="py-2 text-brand">{b.source}</td>
-                          <td className="py-2 text-fg-muted">{b.routingKey || '(empty)'}</td>
-                          <td className="py-2 text-fg">{b.destination}</td>
-                          <td className="py-2 text-info">{b.destinationType}</td>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-panel p-4 text-xs lg:grid-cols-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={newExName}
+                    onChange={(e) => setNewExName(e.target.value)}
+                    placeholder="Nova Exchange"
+                    className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                  />
+                  <select
+                    value={newExType}
+                    onChange={(e) =>
+                      setNewExType(e.target.value as 'direct' | 'fanout' | 'topic' | 'headers')
+                    }
+                    className="rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                  >
+                    <option value="topic">topic</option>
+                    <option value="direct">direct</option>
+                    <option value="fanout">fanout</option>
+                    <option value="headers">headers</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateExchange()}
+                    className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                  >
+                    + Exchange
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={bindSource}
+                    onChange={(e) => setBindSource(e.target.value)}
+                    placeholder="Exchange origem"
+                    className="w-32 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                  />
+                  <input
+                    type="text"
+                    value={bindDest}
+                    onChange={(e) => setBindDest(e.target.value)}
+                    placeholder="Fila destino"
+                    className="w-32 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                  />
+                  <input
+                    type="text"
+                    value={bindRk}
+                    onChange={(e) => setBindRk(e.target.value)}
+                    placeholder="Routing key"
+                    className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateBinding()}
+                    className="rounded-lg bg-forge-gradient px-3 py-1.5 font-semibold text-white hover:opacity-95"
+                  >
+                    + Binding
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-line bg-panel p-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Grafo Visual &amp; Bindings ({defaultVhost})
+                </h3>
+                {!topology ? (
+                  <p className="text-xs text-fg-muted">Carregando topologia...</p>
+                ) : (
+                  <>
+                    <TopologyGraphSvg topology={topology} />
+                    <table className="w-full text-left font-mono text-xs">
+                      <thead className="border-b border-line text-fg-muted">
+                        <tr>
+                          <th className="py-2">Exchange Origem</th>
+                          <th className="py-2">Routing Key</th>
+                          <th className="py-2">Destino</th>
+                          <th className="py-2">Tipo</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </>
-              )}
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {topology.bindings.map((b, i) => (
+                          <tr key={`${b.source}-${b.destination}-${i}`}>
+                            <td className="py-2 text-brand">{b.source}</td>
+                            <td className="py-2 text-fg-muted">{b.routingKey || '(empty)'}</td>
+                            <td className="py-2 text-fg">{b.destination}</td>
+                            <td className="py-2 text-info">{b.destinationType}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </div>
             </div>
           )}
 

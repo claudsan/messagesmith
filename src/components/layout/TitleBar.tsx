@@ -15,9 +15,6 @@ export function TitleBar() {
           alt="MessageSmith"
           className="h-7 w-auto rounded object-contain"
         />
-        <span className="text-sm font-semibold tracking-tight text-fg">
-          Message<span className="text-forge-gradient font-bold">Smith</span>
-        </span>
         <span className="hidden rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-muted sm:inline-block">
           LOCAL KAFKA &amp; RABBITMQ FORGE
         </span>
@@ -28,11 +25,10 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setActiveModule('kafka')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-            activeModule === 'kafka'
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${activeModule === 'kafka'
               ? 'bg-forge-gradient text-white shadow-brand'
               : 'text-fg-muted hover:text-fg'
-          }`}
+            }`}
         >
           <Radio className="h-3.5 w-3.5" />
           Apache Kafka
@@ -40,11 +36,10 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setActiveModule('rabbitmq')}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-            activeModule === 'rabbitmq'
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-colors ${activeModule === 'rabbitmq'
               ? 'bg-forge-gradient text-white shadow-brand'
               : 'text-fg-muted hover:text-fg'
-          }`}
+            }`}
         >
           <Layers className="h-3.5 w-3.5" />
           RabbitMQ
