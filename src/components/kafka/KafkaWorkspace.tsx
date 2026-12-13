@@ -532,7 +532,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
       </nav>
 
       <div className="flex-1 overflow-y-auto p-5">
-        <div className="mx-auto max-w-6xl space-y-4">
+        <div className="w-full space-y-4">
           {status !== 'connected' && kafkaTab !== 'utilities' ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
