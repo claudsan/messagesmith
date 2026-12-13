@@ -6,6 +6,7 @@ import type {
   BrokerProfile,
   ConnectionTestResult,
   EnvironmentTag,
+  KafkaSaslMechanism,
   KafkaSecurityProtocol,
 } from '@shared/types';
 
@@ -17,6 +18,11 @@ export function NewConnectionModal() {
   const [environment, setEnvironment] = useState<EnvironmentTag>('local');
   const [bootstrap, setBootstrap] = useState('localhost:9092');
   const [protocol, setProtocol] = useState<KafkaSecurityProtocol>('PLAINTEXT');
+  const [saslMechanism, setSaslMechanism] = useState<KafkaSaslMechanism>('PLAIN');
+  const [caPath, setCaPath] = useState('');
+  const [certPath, setCertPath] = useState('');
+  const [keyPath, setKeyPath] = useState('');
+  const [rejectUnauthorized, setRejectUnauthorized] = useState(true);
   const [schemaRegistryUrl, setSchemaRegistryUrl] = useState('');
   const [connectUrl, setConnectUrl] = useState('');
   const [ksqlDbUrl, setKsqlDbUrl] = useState('');
@@ -29,6 +35,9 @@ export function NewConnectionModal() {
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
 
   if (!isNewConnectionOpen) return null;
+
+  const useSasl = protocol === 'SASL_PLAINTEXT' || protocol === 'SASL_SSL';
+  const useTls = protocol === 'SSL' || protocol === 'SASL_SSL';
 
   const buildProfile = (): BrokerProfile => {
     const now = new Date().toISOString();
@@ -47,6 +56,22 @@ export function NewConnectionModal() {
                 .filter(Boolean),
               clientId: 'messagesmith',
               securityProtocol: protocol,
+              sasl: useSasl
+                ? {
+                    mechanism: saslMechanism,
+                    username: username.trim() || undefined,
+                  }
+                : undefined,
+              tls: useTls
+                ? {
+                    enabled: true,
+                    format: 'PEM',
+                    caPath: caPath.trim() || undefined,
+                    certPath: certPath.trim() || undefined,
+                    keyPath: keyPath.trim() || undefined,
+                    rejectUnauthorized,
+                  }
+                : undefined,
               schemaRegistry: schemaRegistryUrl.trim()
                 ? { provider: 'confluent', url: schemaRegistryUrl.trim() }
                 : undefined,
@@ -170,6 +195,75 @@ export function NewConnectionModal() {
                   <option value="SASL_SSL">SASL_SSL</option>
                 </select>
               </div>
+              {useSasl && (
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="mb-1 block text-fg-muted">SASL Mechanism</label>
+                    <select
+                      value={saslMechanism}
+                      onChange={(e) => setSaslMechanism(e.target.value as KafkaSaslMechanism)}
+                      className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg"
+                    >
+                      <option value="PLAIN">PLAIN</option>
+                      <option value="SCRAM-SHA-256">SCRAM-SHA-256</option>
+                      <option value="SCRAM-SHA-512">SCRAM-SHA-512</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-fg-muted">Usuário</label>
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-fg-muted">Senha (safeStorage)</label>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg"
+                    />
+                  </div>
+                </div>
+              )}
+              {useTls && (
+                <div className="space-y-2 rounded-lg border border-line bg-shell/60 p-2.5">
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={caPath}
+                      onChange={(e) => setCaPath(e.target.value)}
+                      placeholder="CA Path (.pem)"
+                      className="rounded border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
+                    />
+                    <input
+                      type="text"
+                      value={certPath}
+                      onChange={(e) => setCertPath(e.target.value)}
+                      placeholder="Cert Path (.pem)"
+                      className="rounded border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
+                    />
+                    <input
+                      type="text"
+                      value={keyPath}
+                      onChange={(e) => setKeyPath(e.target.value)}
+                      placeholder="Key Path (.key)"
+                      className="rounded border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
+                    />
+                  </div>
+                  <label className="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                    <input
+                      type="checkbox"
+                      checked={rejectUnauthorized}
+                      onChange={(e) => setRejectUnauthorized(e.target.checked)}
+                    />
+                    Verificar certificado SSL (rejectUnauthorized)
+                  </label>
+                </div>
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="mb-1 block text-fg-muted">Schema Registry URL</label>

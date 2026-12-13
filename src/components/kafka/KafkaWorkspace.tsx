@@ -18,6 +18,9 @@ import {
   Activity,
   Download,
   Volume2,
+  Star,
+  Copy,
+  Eraser,
 } from 'lucide-react';
 import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
@@ -93,9 +96,18 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [streaming, setStreaming] = useState(false);
   const [soundAlert, setSoundAlert] = useState(false);
 
-  // Data Masking Rules
+  // Data Masking & Preferências Globais
   const [maskingRules, setMaskingRules] = useState<DataMaskingRule[]>([]);
   const [newMaskPath, setNewMaskPath] = useState('$.password');
+  const [globalTimeoutMs, setGlobalTimeoutMs] = useState(10_000);
+  const [proxyUrl, setProxyUrl] = useState('');
+  const [favoriteTopics, setFavoriteTopics] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('messagesmith-fav-topics') ?? '[]') as string[];
+    } catch {
+      return [];
+    }
+  });
 
   // Produtor
   const [prodPartition, setProdPartition] = useState<string>('');
@@ -186,7 +198,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     else if (kafkaTab === 'acls') void loadAcls();
     else if (kafkaTab === 'utilities') {
       void window.messagesmith?.prefs.listLogs().then(setLogs);
-      void window.messagesmith?.prefs.get().then((p) => setMaskingRules(p.dataMaskingRules));
+      void window.messagesmith?.prefs.get().then((p) => {
+        setMaskingRules(p.dataMaskingRules);
+        setGlobalTimeoutMs(p.globalRequestTimeoutMs);
+        setProxyUrl(p.proxyUrl ?? '');
+      });
     }
   }, [broker.id, kafkaTab]);
 
@@ -306,6 +322,64 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     const res = await window.messagesmith.kafka.deleteTopic(broker.id, name);
     if (res.ok) void loadTopics();
     else setError(res.error ?? 'Erro ao deletar tópico');
+  };
+
+  const handleToggleFavorite = (name: string) => {
+    const next = favoriteTopics.includes(name)
+      ? favoriteTopics.filter((t) => t !== name)
+      : [...favoriteTopics, name];
+    setFavoriteTopics(next);
+    localStorage.setItem('messagesmith-fav-topics', JSON.stringify(next));
+  };
+
+  const handleCloneTopic = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    const target = `${selectedTopic}-clone`;
+    const res = await window.messagesmith.kafka.cloneTopic(broker.id, selectedTopic, target);
+    if (res.ok) void loadTopics();
+    else setError(res.error ?? 'Erro ao clonar tópico');
+  };
+
+  const handleClearTopic = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    const res = await window.messagesmith.kafka.clearTopic(broker.id, selectedTopic);
+    if (res.ok) {
+      setMessages([]);
+      void loadTopics();
+    } else {
+      setError(res.error ?? 'Erro ao limpar tópico');
+    }
+  };
+
+  const handleRecreateTopic = async () => {
+    if (!selectedTopic || !window.messagesmith) return;
+    const res = await window.messagesmith.kafka.recreateTopic(broker.id, selectedTopic);
+    if (res.ok) {
+      setMessages([]);
+      void loadTopics();
+    } else {
+      setError(res.error ?? 'Erro ao recriar tópico');
+    }
+  };
+
+  const handleSaveGlobalPrefs = async () => {
+    await window.messagesmith?.prefs.update({
+      globalRequestTimeoutMs: globalTimeoutMs,
+      proxyUrl: proxyUrl.trim() || undefined,
+    });
+  };
+
+  const handleResetPrefs = async () => {
+    const prefs = await window.messagesmith?.prefs.update({
+      globalRequestTimeoutMs: 10_000,
+      proxyUrl: undefined,
+      dataMaskingRules: [],
+    });
+    if (prefs) {
+      setGlobalTimeoutMs(prefs.globalRequestTimeoutMs);
+      setProxyUrl('');
+      setMaskingRules([]);
+    }
   };
 
   const handleSelectGroup = async (groupId: string) => {
@@ -612,35 +686,78 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
 
                 <div className="max-h-96 space-y-1 overflow-y-auto">
-                  {topics.map((t) => (
-                    <div
-                      key={t.name}
-                      onClick={() => setSelectedTopic(t.name)}
-                      className={`group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs ${
-                        selectedTopic === t.name
-                          ? 'bg-elevated text-brand ring-1 ring-brand/40'
-                          : 'text-fg hover:bg-hover'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-mono font-medium">{t.name}</div>
-                        <div className="text-[10px] text-fg-muted">
-                          {t.partitionCount}p • RF {t.replicationFactor} • ~{t.messageCountEstimate} msgs
+                  {[...topics]
+                    .sort((a, b) => Number(favoriteTopics.includes(b.name)) - Number(favoriteTopics.includes(a.name)))
+                    .map((t) => {
+                      const isFav = favoriteTopics.includes(t.name);
+                      return (
+                        <div
+                          key={t.name}
+                          onClick={() => setSelectedTopic(t.name)}
+                          className={`group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs ${
+                            selectedTopic === t.name
+                              ? 'bg-elevated text-brand ring-1 ring-brand/40'
+                              : 'text-fg hover:bg-hover'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-mono font-medium">{t.name}</div>
+                            <div className="text-[10px] text-fg-muted">
+                              {t.partitionCount}p • RF {t.replicationFactor} • ~{t.messageCountEstimate} msgs
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleFavorite(t.name);
+                              }}
+                              className={`rounded p-1 ${isFav ? 'text-brand' : 'text-fg-subtle opacity-0 group-hover:opacity-100'}`}
+                            >
+                              <Star className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDeleteTopic(t.name);
+                              }}
+                              className="rounded p-1 text-fg-subtle opacity-0 hover:text-danger group-hover:opacity-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleDeleteTopic(t.name);
-                        }}
-                        className="rounded p-1 text-fg-subtle opacity-0 hover:text-danger group-hover:opacity-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                      );
+                    })}
                 </div>
+
+                {selectedTopic && (
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => void handleCloneTopic()}
+                      className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-fg hover:bg-hover"
+                    >
+                      <Copy className="h-3 w-3" /> Clonar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleClearTopic()}
+                      className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-fg hover:bg-hover"
+                    >
+                      <Eraser className="h-3 w-3" /> Limpar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRecreateTopic()}
+                      className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-danger hover:bg-hover"
+                    >
+                      <RotateCcw className="h-3 w-3" /> Recriar
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-4 lg:col-span-2">
@@ -1125,6 +1242,43 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         </button>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* Preferências Globais */}
+                <div className="mt-5 border-t border-line pt-4">
+                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Preferências Globais (Timeout &amp; Proxy)
+                  </h4>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <input
+                      type="number"
+                      value={globalTimeoutMs}
+                      onChange={(e) => setGlobalTimeoutMs(Number(e.target.value))}
+                      className="w-28 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                      title="Timeout Global (ms)"
+                    />
+                    <input
+                      type="text"
+                      value={proxyUrl}
+                      onChange={(e) => setProxyUrl(e.target.value)}
+                      placeholder="Proxy URL (opcional)"
+                      className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveGlobalPrefs()}
+                      className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
+                    >
+                      Salvar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleResetPrefs()}
+                      className="rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-fg hover:bg-hover"
+                    >
+                      Reset
+                    </button>
                   </div>
                 </div>
               </div>

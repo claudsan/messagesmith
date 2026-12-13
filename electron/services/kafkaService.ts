@@ -264,6 +264,45 @@ export class KafkaService {
     await admin.deleteTopics({ topics: [topic] });
   }
 
+  public async cloneTopic(brokerId: string, sourceTopic: string, targetTopic: string): Promise<void> {
+    const { admin } = await this.getClient(brokerId);
+    const meta = await admin.fetchTopicMetadata({ topics: [sourceTopic] });
+    const src = meta.topics[0];
+    if (!src) throw new Error(`Tópico origem não encontrado: ${sourceTopic}`);
+
+    const partitions = src.partitions.length || 1;
+    const replicationFactor = src.partitions[0]?.replicas.length || 1;
+    await admin.createTopics({
+      waitForLeaders: true,
+      topics: [{ topic: targetTopic, numPartitions: partitions, replicationFactor }],
+    });
+  }
+
+  public async clearTopic(brokerId: string, topic: string): Promise<void> {
+    const { admin } = await this.getClient(brokerId);
+    const offsets = await admin.fetchTopicOffsets(topic);
+    if (offsets.length === 0) return;
+    await admin.deleteTopicRecords({
+      topic,
+      partitions: offsets.map((o) => ({ partition: o.partition, offset: o.high })),
+    });
+  }
+
+  public async recreateTopic(brokerId: string, topic: string): Promise<void> {
+    const { admin } = await this.getClient(brokerId);
+    const meta = await admin.fetchTopicMetadata({ topics: [topic] });
+    const src = meta.topics[0];
+    const partitions = src?.partitions.length || 1;
+    const replicationFactor = src?.partitions[0]?.replicas.length || 1;
+
+    await admin.deleteTopics({ topics: [topic] });
+    await new Promise((r) => setTimeout(r, 800));
+    await admin.createTopics({
+      waitForLeaders: true,
+      topics: [{ topic, numPartitions: partitions, replicationFactor }],
+    });
+  }
+
   public async queryMessages(brokerId: string, query: KafkaMessageQuery): Promise<KafkaMessageRecord[]> {
     const { kafka, admin } = await this.getClient(brokerId);
     const topicOffsets = await admin.fetchTopicOffsets(query.topic);

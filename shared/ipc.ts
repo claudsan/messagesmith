@@ -63,6 +63,9 @@ export const IPC_CHANNELS = {
   KAFKA_TOPICS_LIST: 'kafka:topics-list',
   KAFKA_TOPIC_CREATE: 'kafka:topic-create',
   KAFKA_TOPIC_DELETE: 'kafka:topic-delete',
+  KAFKA_TOPIC_CLONE: 'kafka:topic-clone',
+  KAFKA_TOPIC_CLEAR: 'kafka:topic-clear',
+  KAFKA_TOPIC_RECREATE: 'kafka:topic-recreate',
   KAFKA_MESSAGES_QUERY: 'kafka:messages-query',
   KAFKA_MESSAGES_PRODUCE: 'kafka:messages-produce',
   KAFKA_CONSUMERS_LIST: 'kafka:consumers-list',
@@ -152,6 +155,9 @@ export interface MessageSmithApi {
     listTopics: (brokerId: string) => Promise<IpcResult<KafkaTopicSummary[]>>;
     createTopic: (brokerId: string, params: { name: string; partitions: number; replicationFactor: number; configs?: Record<string, string> }) => Promise<IpcResult<void>>;
     deleteTopic: (brokerId: string, topic: string) => Promise<IpcResult<void>>;
+    cloneTopic: (brokerId: string, sourceTopic: string, targetTopic: string) => Promise<IpcResult<void>>;
+    clearTopic: (brokerId: string, topic: string) => Promise<IpcResult<void>>;
+    recreateTopic: (brokerId: string, topic: string) => Promise<IpcResult<void>>;
     queryMessages: (brokerId: string, query: KafkaMessageQuery) => Promise<IpcResult<KafkaMessageRecord[]>>;
     produceMessages: (brokerId: string, req: KafkaProduceRequest) => Promise<IpcResult<{ sentCount: number; durationMs: number }>>;
     listConsumers: (brokerId: string) => Promise<IpcResult<KafkaConsumerGroupSummary[]>>;

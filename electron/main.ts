@@ -178,6 +178,15 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.KAFKA_TOPIC_DELETE, (_ev, brokerId: string, topic: string) =>
     wrapIpc(() => kafkaService.deleteTopic(brokerId, topic)),
   );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_TOPIC_CLONE, (_ev, brokerId: string, sourceTopic: string, targetTopic: string) =>
+    wrapIpc(() => kafkaService.cloneTopic(brokerId, sourceTopic, targetTopic)),
+  );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_TOPIC_CLEAR, (_ev, brokerId: string, topic: string) =>
+    wrapIpc(() => kafkaService.clearTopic(brokerId, topic)),
+  );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_TOPIC_RECREATE, (_ev, brokerId: string, topic: string) =>
+    wrapIpc(() => kafkaService.recreateTopic(brokerId, topic)),
+  );
   ipcMain.handle(IPC_CHANNELS.KAFKA_MESSAGES_QUERY, (_ev, brokerId: string, query: KafkaMessageQuery) =>
     wrapIpc(() => kafkaService.queryMessages(brokerId, query)),
   );
