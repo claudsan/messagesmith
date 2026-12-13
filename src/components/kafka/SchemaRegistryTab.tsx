@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, Plus, Trash2 } from 'lucide-react';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
+import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
 import type { SchemaSubjectSummary, SchemaVersionDetail } from '@shared/types';
 
 const SCHEMA_TEMPLATES: Record<'AVRO' | 'JSON' | 'PROTOBUF', string> = {
@@ -43,6 +44,12 @@ export function SchemaRegistryTab({
   const [loading, setLoading] = useState(false);
   const [schemas, setSchemas] = useState<SchemaSubjectSummary[]>([]);
   const [selected, setSelected] = useState<SchemaVersionDetail | null>(null);
+  const { size: leftWidth, updateSize: setLeftWidth, resetSize: resetLeftWidth } = useResizablePane(
+    'messagesmith-schema-left-w',
+    420,
+    240,
+    800,
+  );
 
   const [newSubject, setNewSubject] = useState('');
   const [newType, setNewType] = useState<'AVRO' | 'JSON' | 'PROTOBUF'>('AVRO');
@@ -146,8 +153,11 @@ export function SchemaRegistryTab({
       </div>
 
       {/* Lista e detalhe */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-line overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-        <div className="flex min-h-0 flex-col overflow-hidden p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row">
+        <div
+          style={{ width: `${leftWidth}px` }}
+          className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden p-3 xl:h-full xl:w-auto"
+        >
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Subjects</h3>
             <button
@@ -210,7 +220,16 @@ export function SchemaRegistryTab({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col overflow-y-auto p-3">
+        <div className="hidden xl:flex">
+          <SplitResizer
+            direction="vertical"
+            currentSize={leftWidth}
+            onResize={setLeftWidth}
+            onReset={resetLeftWidth}
+          />
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
             Definição {selected ? `— ${selected.subject} (v${selected.version}, id #${selected.id})` : ''}
           </h3>

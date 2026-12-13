@@ -110,6 +110,10 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     140,
     520,
   );
+  const { size: consumersLeftWidth, updateSize: setConsumersLeftWidth, resetSize: resetConsumersLeftWidth } =
+    useResizablePane('messagesmith-kafka-consumers-w', 420, 260, 800);
+  const { size: utilitiesLeftWidth, updateSize: setUtilitiesLeftWidth, resetSize: resetUtilitiesLeftWidth } =
+    useResizablePane('messagesmith-kafka-utilities-w', 520, 300, 900);
   const [textFilter, setTextFilter] = useState('');
   const [applyMasking, setApplyMasking] = useState(true);
   const [streaming, setStreaming] = useState(false);
@@ -1308,9 +1312,12 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'consumers' && (
-            <div className="grid h-full flex-1 grid-cols-1 divide-y divide-line overflow-hidden bg-panel lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-              <div className="flex min-h-0 flex-col overflow-hidden p-3">
-                <div className="mb-3 flex items-center justify-between">
+            <div className="flex h-full flex-1 flex-col overflow-hidden bg-panel xl:flex-row">
+              <div
+                style={{ width: `${consumersLeftWidth}px` }}
+                className="flex min-h-0 w-full shrink-0 flex-col overflow-hidden p-3 xl:h-full xl:w-auto"
+              >
+                <div className="mb-3 flex shrink-0 items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Consumer Groups</h3>
                   <button
                     type="button"
@@ -1320,7 +1327,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                   </button>
                 </div>
-                <div className="space-y-1.5">
+                <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
                   {consumers.map((g) => (
                     <div
                       key={g.groupId}
@@ -1358,8 +1365,17 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="flex-1 bg-panel p-3">
-                <div className="mb-3 flex items-center justify-between">
+              <div className="hidden xl:flex">
+                <SplitResizer
+                  direction="vertical"
+                  currentSize={consumersLeftWidth}
+                  onResize={setConsumersLeftWidth}
+                  onReset={resetConsumersLeftWidth}
+                />
+              </div>
+
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-3">
+                <div className="mb-3 flex shrink-0 items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     Offsets {selectedGroup ? `— ${selectedGroup}` : ''}
                   </h3>
@@ -1396,28 +1412,49 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </div>
                   )}
                 </div>
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="border-b border-line text-fg-muted">
-                    <tr>
-                      <th className="py-1.5">Tópico</th>
-                      <th className="py-1.5">Part</th>
-                      <th className="py-1.5">Current</th>
-                      <th className="py-1.5">LEO</th>
-                      <th className="py-1.5">Lag</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {groupOffsets.map((r) => (
-                      <tr key={`${r.topic}-${r.partition}`}>
-                        <td className="py-1.5">{r.topic}</td>
-                        <td className="py-1.5">{r.partition}</td>
-                        <td className="py-1.5">{r.currentOffset}</td>
-                        <td className="py-1.5">{r.logEndOffset}</td>
-                        <td className="py-1.5 text-warn">{r.lag}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <VirtualMessageTable
+                    rows={groupOffsets}
+                    getKey={(r) => `${r.topic}-${r.partition}`}
+                    heightClass="h-full"
+                    emptyText="Selecione um Consumer Group para inspecionar os offsets."
+                    columns={[
+                      {
+                        key: 'topic',
+                        header: 'Tópico',
+                        defaultWidth: 200,
+                        render: (r) => <span className="text-fg">{r.topic}</span>,
+                      },
+                      {
+                        key: 'partition',
+                        header: 'Part',
+                        defaultWidth: 70,
+                        render: (r) => r.partition,
+                      },
+                      {
+                        key: 'current',
+                        header: 'Current',
+                        defaultWidth: 110,
+                        align: 'right',
+                        render: (r) => r.currentOffset,
+                      },
+                      {
+                        key: 'leo',
+                        header: 'LEO',
+                        defaultWidth: 110,
+                        align: 'right',
+                        render: (r) => r.logEndOffset,
+                      },
+                      {
+                        key: 'lag',
+                        header: 'Lag',
+                        widthClass: 'min-w-[90px] flex-1',
+                        align: 'right',
+                        render: (r) => <span className="text-warn">{r.lag}</span>,
+                      },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -1505,8 +1542,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'utilities' && (
-            <div className="grid h-full flex-1 grid-cols-1 divide-y divide-line overflow-hidden bg-panel lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-              <div className="min-h-0 overflow-y-auto p-3">
+            <div className="flex h-full flex-1 flex-col overflow-hidden bg-panel xl:flex-row">
+              <div
+                style={{ width: `${utilitiesLeftWidth}px` }}
+                className="min-h-0 w-full shrink-0 overflow-y-auto p-3 xl:h-full xl:w-auto"
+              >
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   <Activity className="h-3.5 w-3.5 text-brand" /> Diagnóstico de Rede (host:port)
                 </h3>
@@ -1619,18 +1659,50 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="flex-1 bg-panel p-3">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  Health & Event Log Local
+              <div className="hidden xl:flex">
+                <SplitResizer
+                  direction="vertical"
+                  currentSize={utilitiesLeftWidth}
+                  onResize={setUtilitiesLeftWidth}
+                  onReset={resetUtilitiesLeftWidth}
+                />
+              </div>
+
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-3">
+                <h3 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                  Health &amp; Event Log Local
                 </h3>
-                <div className="max-h-64 space-y-1.5 overflow-y-auto font-mono text-[11px]">
-                  {logs.map((l) => (
-                    <div key={l.id} className="rounded border border-line bg-shell px-2.5 py-1.5">
-                      <span className="text-fg-muted">[{l.timestamp.slice(11, 19)}] </span>
-                      <span className={l.level === 'error' ? 'text-danger' : 'text-ok'}>{l.level.toUpperCase()}</span>
-                      <span className="text-fg"> — {l.message}</span>
-                    </div>
-                  ))}
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <VirtualMessageTable
+                    rows={logs}
+                    getKey={(l) => l.id}
+                    heightClass="h-full"
+                    emptyText="Nenhum evento registrado."
+                    columns={[
+                      {
+                        key: 'time',
+                        header: 'Hora',
+                        defaultWidth: 88,
+                        render: (l) => <span className="text-fg-muted">{l.timestamp.slice(11, 19)}</span>,
+                      },
+                      {
+                        key: 'level',
+                        header: 'Nível',
+                        defaultWidth: 72,
+                        render: (l) => (
+                          <span className={l.level === 'error' ? 'text-danger' : 'text-ok'}>
+                            {l.level.toUpperCase()}
+                          </span>
+                        ),
+                      },
+                      {
+                        key: 'message',
+                        header: 'Mensagem',
+                        widthClass: 'min-w-[200px] flex-1',
+                        render: (l) => l.message,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
