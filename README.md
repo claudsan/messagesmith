@@ -1,6 +1,6 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo.png">
+    <source media="(prefers-color-scheme: dark)" srcset="logo-transparente.png">
     <source media="(prefers-color-scheme: light)" srcset="logo-white.png">
     <img src="logo-white.png" alt="MessageSmith Logo" width="340">
   </picture>
