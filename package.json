@@ -12,6 +12,7 @@
     "build": "tsc -b tsconfig.json tsconfig.node.json && vite build && tsc -p tsconfig.node.json",
     "typecheck": "tsc -b tsconfig.json tsconfig.node.json --noEmit",
     "test": "vitest run",
+    "cli": "node scripts/messagesmith-cli.mjs",
     "preview": "vite preview",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder --publish never"

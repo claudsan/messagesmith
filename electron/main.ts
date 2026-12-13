@@ -19,6 +19,7 @@ import { RabbitService } from './services/rabbitService';
 import { SchemaRegistryService } from './services/schemaRegistryService';
 import { KafkaConnectService } from './services/kafkaConnectService';
 import { KsqlDbService } from './services/ksqlDbService';
+import { LocalAutomationServer } from './services/localAutomationServer';
 import { diagnoseTcpEndpoint, testBrokerProfileConnection } from './services/networkDiagnostics';
 
 let mainWindow: BrowserWindow | null = null;
@@ -29,6 +30,7 @@ let rabbitService: RabbitService;
 let schemaRegistryService: SchemaRegistryService;
 let kafkaConnectService: KafkaConnectService;
 let ksqlDbService: KsqlDbService;
+let localAutomationServer: LocalAutomationServer;
 const activeConnections = new Map<string, ConnectionStatus>();
 
 function createMainWindow(): void {
@@ -316,6 +318,8 @@ app.whenReady().then(() => {
   schemaRegistryService = new SchemaRegistryService(store);
   kafkaConnectService = new KafkaConnectService(store);
   ksqlDbService = new KsqlDbService(store);
+  localAutomationServer = new LocalAutomationServer(store, kafkaService, rabbitService);
+  localAutomationServer.start();
   registerIpcHandlers();
   createMainWindow();
 
@@ -325,5 +329,6 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  localAutomationServer?.stop();
   if (process.platform !== 'darwin') app.quit();
 });
