@@ -19,6 +19,7 @@ export function NewConnectionModal() {
   const [protocol, setProtocol] = useState<KafkaSecurityProtocol>('PLAINTEXT');
   const [schemaRegistryUrl, setSchemaRegistryUrl] = useState('');
   const [connectUrl, setConnectUrl] = useState('');
+  const [ksqlDbUrl, setKsqlDbUrl] = useState('');
   const [amqpUrl, setAmqpUrl] = useState('amqp://localhost:5672');
   const [managementUrl, setManagementUrl] = useState('http://localhost:15672');
   const [vhost, setVhost] = useState('/');
@@ -52,6 +53,7 @@ export function NewConnectionModal() {
               connectEndpoints: connectUrl.trim()
                 ? [{ id: 'default-connect', name: 'Default Connect', url: connectUrl.trim() }]
                 : undefined,
+              ksqlDb: ksqlDbUrl.trim() ? { url: ksqlDbUrl.trim() } : undefined,
               requestTimeoutMs: 10_000,
               connectionTimeoutMs: 5_000,
             }
@@ -168,25 +170,35 @@ export function NewConnectionModal() {
                   <option value="SASL_SSL">SASL_SSL</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="mb-1 block text-fg-muted">Schema Registry URL (opcional)</label>
+                  <label className="mb-1 block text-fg-muted">Schema Registry URL</label>
                   <input
                     type="text"
                     value={schemaRegistryUrl}
                     onChange={(e) => setSchemaRegistryUrl(e.target.value)}
                     placeholder="http://localhost:8081"
-                    className="w-full rounded-lg border border-line bg-shell px-3 py-2 font-mono text-fg focus:border-brand focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg focus:border-brand focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-fg-muted">Kafka Connect URL (opcional)</label>
+                  <label className="mb-1 block text-fg-muted">Kafka Connect URL</label>
                   <input
                     type="text"
                     value={connectUrl}
                     onChange={(e) => setConnectUrl(e.target.value)}
                     placeholder="http://localhost:8083"
-                    className="w-full rounded-lg border border-line bg-shell px-3 py-2 font-mono text-fg focus:border-brand focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg focus:border-brand focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-fg-muted">ksqlDB URL</label>
+                  <input
+                    type="text"
+                    value={ksqlDbUrl}
+                    onChange={(e) => setKsqlDbUrl(e.target.value)}
+                    placeholder="http://localhost:8088"
+                    className="w-full rounded-lg border border-line bg-shell px-2.5 py-2 font-mono text-fg focus:border-brand focus:outline-none"
                   />
                 </div>
               </div>

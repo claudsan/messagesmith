@@ -58,6 +58,7 @@ export const IPC_CHANNELS = {
   // Módulo Kafka
   KAFKA_CLUSTER_OVERVIEW: 'kafka:cluster-overview',
   KAFKA_BROKERS_LIST: 'kafka:brokers-list',
+  KAFKA_BROKER_CONFIGS_LIST: 'kafka:broker-configs-list',
   KAFKA_BROKER_CONFIG_ALTER: 'kafka:broker-config-alter',
   KAFKA_TOPICS_LIST: 'kafka:topics-list',
   KAFKA_TOPIC_CREATE: 'kafka:topic-create',
@@ -65,10 +66,12 @@ export const IPC_CHANNELS = {
   KAFKA_MESSAGES_QUERY: 'kafka:messages-query',
   KAFKA_MESSAGES_PRODUCE: 'kafka:messages-produce',
   KAFKA_CONSUMERS_LIST: 'kafka:consumers-list',
+  KAFKA_CONSUMER_DELETE: 'kafka:consumer-delete',
   KAFKA_CONSUMER_OFFSETS: 'kafka:consumer-offsets',
   KAFKA_CONSUMER_RESET: 'kafka:consumer-reset',
   KAFKA_ACLS_LIST: 'kafka:acls-list',
   KAFKA_ACL_CREATE: 'kafka:acl-create',
+  KAFKA_ACL_DELETE: 'kafka:acl-delete',
   KAFKA_SCHEMAS_LIST: 'kafka:schemas-list',
   KAFKA_SCHEMA_VERSION: 'kafka:schema-version',
   KAFKA_SCHEMA_REGISTER: 'kafka:schema-register',
@@ -142,6 +145,7 @@ export interface MessageSmithApi {
   kafka: {
     getClusterOverview: (brokerId: string) => Promise<IpcResult<KafkaClusterOverview>>;
     listBrokers: (brokerId: string) => Promise<IpcResult<KafkaBrokerInfo[]>>;
+    listBrokerConfigs: (brokerId: string, nodeId: number) => Promise<IpcResult<KafkaConfigEntry[]>>;
     alterBrokerConfig: (brokerId: string, nodeId: number, entry: Pick<KafkaConfigEntry, 'name' | 'value'>) => Promise<IpcResult<void>>;
     listTopics: (brokerId: string) => Promise<IpcResult<KafkaTopicSummary[]>>;
     createTopic: (brokerId: string, params: { name: string; partitions: number; replicationFactor: number; configs?: Record<string, string> }) => Promise<IpcResult<void>>;
@@ -149,10 +153,12 @@ export interface MessageSmithApi {
     queryMessages: (brokerId: string, query: KafkaMessageQuery) => Promise<IpcResult<KafkaMessageRecord[]>>;
     produceMessages: (brokerId: string, req: KafkaProduceRequest) => Promise<IpcResult<{ sentCount: number; durationMs: number }>>;
     listConsumers: (brokerId: string) => Promise<IpcResult<KafkaConsumerGroupSummary[]>>;
+    deleteConsumerGroup: (brokerId: string, groupId: string) => Promise<IpcResult<void>>;
     getConsumerOffsets: (brokerId: string, groupId: string) => Promise<IpcResult<KafkaConsumerOffsetRow[]>>;
     resetConsumerOffsets: (brokerId: string, req: KafkaOffsetResetRequest) => Promise<IpcResult<void>>;
     listAcls: (brokerId: string) => Promise<IpcResult<KafkaAclEntry[]>>;
     createAcl: (brokerId: string, acl: KafkaAclEntry) => Promise<IpcResult<void>>;
+    deleteAcl: (brokerId: string, acl: KafkaAclEntry) => Promise<IpcResult<void>>;
     listSchemas: (brokerId: string) => Promise<IpcResult<SchemaSubjectSummary[]>>;
     getSchemaVersion: (brokerId: string, subject: string, version: number | 'latest') => Promise<IpcResult<SchemaVersionDetail>>;
     registerSchema: (

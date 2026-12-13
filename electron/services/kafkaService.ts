@@ -502,6 +502,29 @@ export class KafkaService {
     }
   }
 
+  public async deleteConsumerGroup(brokerId: string, groupId: string): Promise<void> {
+    const { admin } = await this.getClient(brokerId);
+    await admin.deleteGroups([groupId]);
+  }
+
+  public async listBrokerConfigs(brokerId: string, nodeId: number): Promise<KafkaConfigEntry[]> {
+    const { admin } = await this.getClient(brokerId);
+    const res = await admin.describeConfigs({
+      includeSynonyms: false,
+      resources: [{ type: ConfigResourceTypes.BROKER, name: String(nodeId) }],
+    });
+    const entries = res.resources[0]?.configEntries ?? [];
+    return entries
+      .map((e) => ({
+        name: e.configName,
+        value: e.configValue,
+        source: (e.isDefault ? 'DEFAULT_CONFIG' : 'DYNAMIC_BROKER_CONFIG') as KafkaConfigEntry['source'],
+        isSensitive: e.isSensitive,
+        isReadOnly: e.readOnly,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   public async alterBrokerConfig(
     brokerId: string,
     nodeId: number,
@@ -555,6 +578,23 @@ export class KafkaService {
     const { admin } = await this.getClient(brokerId);
     await admin.createAcls({
       acl: [
+        {
+          resourceType: AclResourceTypes[acl.resourceType],
+          resourceName: acl.resourceName,
+          resourcePatternType: ResourcePatternTypes[acl.patternType],
+          principal: acl.principal,
+          host: acl.host || '*',
+          operation: AclOperationTypes[acl.operation],
+          permissionType: AclPermissionTypes[acl.permissionType],
+        },
+      ],
+    });
+  }
+
+  public async deleteAcl(brokerId: string, acl: KafkaAclEntry): Promise<void> {
+    const { admin } = await this.getClient(brokerId);
+    await admin.deleteAcls({
+      filters: [
         {
           resourceType: AclResourceTypes[acl.resourceType],
           resourceName: acl.resourceName,

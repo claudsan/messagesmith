@@ -23,6 +23,7 @@ import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
 import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
 import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
+import { KsqlDbTab } from '@/components/kafka/KsqlDbTab';
 import type {
   AppLogEntry,
   BrokerProfile,
@@ -30,6 +31,7 @@ import type {
   KafkaAclEntry,
   KafkaBrokerInfo,
   KafkaClusterOverview,
+  KafkaConfigEntry,
   KafkaConsumerGroupSummary,
   KafkaConsumerOffsetRow,
   KafkaMessageRecord,
@@ -75,6 +77,10 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   // Cluster & Brokers
   const [overview, setOverview] = useState<KafkaClusterOverview | null>(null);
   const [brokers, setBrokers] = useState<KafkaBrokerInfo[]>([]);
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(null);
+  const [brokerConfigs, setBrokerConfigs] = useState<KafkaConfigEntry[]>([]);
+  const [editingCfgName, setEditingCfgName] = useState<string | null>(null);
+  const [editingCfgValue, setEditingCfgValue] = useState('');
 
   // Tópicos & Mensagens
   const [topics, setTopics] = useState<KafkaTopicSummary[]>([]);
@@ -102,6 +108,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [consumers, setConsumers] = useState<KafkaConsumerGroupSummary[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [groupOffsets, setGroupOffsets] = useState<KafkaConsumerOffsetRow[]>([]);
+  const [customResetOffset, setCustomResetOffset] = useState('');
 
   // ACLs
   const [acls, setAcls] = useState<KafkaAclEntry[]>([]);
@@ -287,17 +294,59 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     if (res?.ok && res.data) setGroupOffsets(res.data);
   };
 
-  const handleResetOffsets = async (strategy: 'earliest' | 'latest') => {
+  const handleResetOffsets = async (strategy: 'earliest' | 'latest' | 'offset') => {
     if (!selectedGroup || groupOffsets.length === 0 || !window.messagesmith) return;
+    if (strategy === 'offset' && !customResetOffset.trim()) return;
     const topic = groupOffsets[0].topic;
     const res = await window.messagesmith.kafka.resetConsumerOffsets(broker.id, {
       groupId: selectedGroup,
       topic,
       partitions: [],
       strategy,
+      targetOffset: strategy === 'offset' ? customResetOffset.trim() : undefined,
     });
     if (res.ok) void handleSelectGroup(selectedGroup);
     else setError(res.error ?? 'Falha ao resetar offsets');
+  };
+
+  const handleDeleteGroup = async (groupId: string) => {
+    const res = await window.messagesmith?.kafka.deleteConsumerGroup(broker.id, groupId);
+    if (res?.ok) {
+      if (selectedGroup === groupId) {
+        setSelectedGroup('');
+        setGroupOffsets([]);
+      }
+      void loadConsumers();
+    } else if (res && !res.ok) {
+      setError(res.error ?? 'Falha ao excluir consumer group');
+    }
+  };
+
+  const handleSelectBrokerNode = async (nodeId: number) => {
+    setSelectedNodeId(nodeId);
+    const res = await window.messagesmith?.kafka.listBrokerConfigs(broker.id, nodeId);
+    if (res?.ok && res.data) setBrokerConfigs(res.data);
+    else if (res && !res.ok) setError(res.error ?? 'Falha ao listar configs do broker');
+  };
+
+  const handleSaveBrokerConfig = async (name: string) => {
+    if (selectedNodeId === null || !window.messagesmith) return;
+    const res = await window.messagesmith.kafka.alterBrokerConfig(broker.id, selectedNodeId, {
+      name,
+      value: editingCfgValue,
+    });
+    if (res.ok) {
+      setEditingCfgName(null);
+      void handleSelectBrokerNode(selectedNodeId);
+    } else {
+      setError(res.error ?? 'Falha ao alterar configuração do broker');
+    }
+  };
+
+  const handleDeleteAcl = async (acl: KafkaAclEntry) => {
+    const res = await window.messagesmith?.kafka.deleteAcl(broker.id, acl);
+    if (res?.ok) void loadAcls();
+    else if (res && !res.ok) setError(res.error ?? 'Falha ao excluir ACL');
   };
 
   const handleCreateAcl = async () => {
@@ -429,7 +478,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </thead>
                     <tbody className="divide-y divide-line font-mono">
                       {brokers.map((b) => (
-                        <tr key={b.nodeId}>
+                        <tr
+                          key={b.nodeId}
+                          onClick={() => void handleSelectBrokerNode(b.nodeId)}
+                          className="cursor-pointer hover:bg-hover/60"
+                        >
                           <td className="py-2 text-fg">{b.nodeId}</td>
                           <td className="py-2 text-fg">{b.host}</td>
                           <td className="py-2 text-fg">{b.port}</td>
@@ -441,6 +494,69 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </table>
                 )}
               </div>
+
+              {selectedNodeId !== null && (
+                <div className="rounded-xl border border-line bg-panel p-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+                    Configurações do Broker #{selectedNodeId}
+                  </h3>
+                  <div className="max-h-64 overflow-y-auto">
+                    <table className="w-full text-left font-mono text-[11px]">
+                      <thead className="border-b border-line text-fg-muted">
+                        <tr>
+                          <th className="py-1.5">Config</th>
+                          <th className="py-1.5">Valor</th>
+                          <th className="py-1.5 text-right">Ação</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {brokerConfigs.map((c) => (
+                          <tr key={c.name}>
+                            <td className="py-1.5 text-fg">{c.name}</td>
+                            <td className="py-1.5 text-fg-muted">
+                              {editingCfgName === c.name ? (
+                                <input
+                                  type="text"
+                                  value={editingCfgValue}
+                                  onChange={(e) => setEditingCfgValue(e.target.value)}
+                                  className="w-full rounded border border-brand bg-shell px-2 py-0.5 text-fg"
+                                />
+                              ) : c.isSensitive ? (
+                                '••••••'
+                              ) : (
+                                (c.value ?? 'null')
+                              )}
+                            </td>
+                            <td className="py-1.5 text-right">
+                              {!c.isReadOnly &&
+                                (editingCfgName === c.name ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleSaveBrokerConfig(c.name)}
+                                    className="rounded bg-brand px-2 py-0.5 text-white"
+                                  >
+                                    Salvar
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingCfgName(c.name);
+                                      setEditingCfgValue(c.value ?? '');
+                                    }}
+                                    className="rounded border border-line bg-elevated px-2 py-0.5 text-fg hover:bg-hover"
+                                  >
+                                    Editar
+                                  </button>
+                                ))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -685,9 +801,22 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono font-semibold text-fg">{g.groupId}</span>
-                        <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[10px] text-warn">
-                          Lag: {g.totalLag}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[10px] text-warn">
+                            Lag: {g.totalLag}
+                          </span>
+                          <button
+                            type="button"
+                            title="Excluir Consumer Group"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleDeleteGroup(g.groupId);
+                            }}
+                            className="rounded p-0.5 text-fg-subtle hover:text-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                       <div className="mt-1 text-[11px] text-fg-muted">
                         {g.state} • {g.memberCount} membro(s)
@@ -703,7 +832,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     Offsets {selectedGroup ? `— ${selectedGroup}` : ''}
                   </h3>
                   {selectedGroup && (
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => void handleResetOffsets('earliest')}
@@ -717,6 +846,20 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-[11px] text-fg hover:bg-hover"
                       >
                         <RotateCcw className="h-3 w-3" /> Latest
+                      </button>
+                      <input
+                        type="text"
+                        value={customResetOffset}
+                        onChange={(e) => setCustomResetOffset(e.target.value)}
+                        placeholder="offset"
+                        className="w-16 rounded border border-line bg-shell px-2 py-0.5 font-mono text-[11px] text-fg"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleResetOffsets('offset')}
+                        className="rounded bg-brand px-2 py-1 text-[11px] font-medium text-white hover:bg-brand-hover"
+                      >
+                        Set
                       </button>
                     </div>
                   )}
@@ -791,6 +934,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       <th className="py-2">Operação</th>
                       <th className="py-2">Permissão</th>
                       <th className="py-2">Host</th>
+                      <th className="py-2 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -803,6 +947,15 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         <td className="py-2 text-brand">{a.operation}</td>
                         <td className="py-2 text-ok">{a.permissionType}</td>
                         <td className="py-2">{a.host}</td>
+                        <td className="py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteAcl(a)}
+                            className="rounded p-1 text-fg-subtle hover:text-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -915,13 +1068,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'ksqldb' && (
-            <div className="rounded-xl border border-line bg-panel p-6">
-              <h3 className="text-sm font-semibold text-fg">ksqlDB Editor</h3>
-              <p className="mt-2 text-xs text-fg-muted">
-                Contrato IPC <code className="font-mono text-fg">KAFKA_KSQL_EXECUTE</code> pronto em{' '}
-                <code className="font-mono text-fg">shared/ipc.ts</code> para acoplamento na fase v2.
-              </p>
-            </div>
+            <KsqlDbTab brokerId={broker.id} onError={setError} />
           )}
         </div>
       </div>

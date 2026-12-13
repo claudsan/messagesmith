@@ -18,6 +18,7 @@ import { KafkaService } from './services/kafkaService';
 import { RabbitService } from './services/rabbitService';
 import { SchemaRegistryService } from './services/schemaRegistryService';
 import { KafkaConnectService } from './services/kafkaConnectService';
+import { KsqlDbService } from './services/ksqlDbService';
 import { diagnoseTcpEndpoint, testBrokerProfileConnection } from './services/networkDiagnostics';
 
 let mainWindow: BrowserWindow | null = null;
@@ -27,6 +28,7 @@ let kafkaService: KafkaService;
 let rabbitService: RabbitService;
 let schemaRegistryService: SchemaRegistryService;
 let kafkaConnectService: KafkaConnectService;
+let ksqlDbService: KsqlDbService;
 const activeConnections = new Map<string, ConnectionStatus>();
 
 function createMainWindow(): void {
@@ -162,6 +164,9 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.KAFKA_BROKERS_LIST, (_ev, brokerId: string) =>
     wrapIpc(() => kafkaService.listBrokers(brokerId)),
   );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_BROKER_CONFIGS_LIST, (_ev, brokerId: string, nodeId: number) =>
+    wrapIpc(() => kafkaService.listBrokerConfigs(brokerId, nodeId)),
+  );
   ipcMain.handle(IPC_CHANNELS.KAFKA_TOPICS_LIST, (_ev, brokerId: string) =>
     wrapIpc(() => kafkaService.listTopics(brokerId)),
   );
@@ -182,6 +187,9 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.KAFKA_CONSUMERS_LIST, (_ev, brokerId: string) =>
     wrapIpc(() => kafkaService.listConsumers(brokerId)),
   );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_CONSUMER_DELETE, (_ev, brokerId: string, groupId: string) =>
+    wrapIpc(() => kafkaService.deleteConsumerGroup(brokerId, groupId)),
+  );
   ipcMain.handle(IPC_CHANNELS.KAFKA_CONSUMER_OFFSETS, (_ev, brokerId: string, groupId: string) =>
     wrapIpc(() => kafkaService.getConsumerOffsets(brokerId, groupId)),
   );
@@ -200,6 +208,9 @@ function registerIpcHandlers(): void {
   );
   ipcMain.handle(IPC_CHANNELS.KAFKA_ACL_CREATE, (_ev, brokerId: string, acl: KafkaAclEntry) =>
     wrapIpc(() => kafkaService.createAcl(brokerId, acl)),
+  );
+  ipcMain.handle(IPC_CHANNELS.KAFKA_ACL_DELETE, (_ev, brokerId: string, acl: KafkaAclEntry) =>
+    wrapIpc(() => kafkaService.deleteAcl(brokerId, acl)),
   );
   ipcMain.handle(IPC_CHANNELS.KAFKA_SCHEMAS_LIST, (_ev, brokerId: string) =>
     wrapIpc(() => schemaRegistryService.listSubjects(brokerId)),
@@ -244,10 +255,9 @@ function registerIpcHandlers(): void {
     (_ev, brokerId: string, params: { clusterId: string; name: string; config: Record<string, string> }) =>
       wrapIpc(() => kafkaConnectService.upsertConnector(brokerId, params)),
   );
-  ipcMain.handle(IPC_CHANNELS.KAFKA_KSQL_EXECUTE, (): IpcResult<never> => ({
-    ok: false,
-    error: 'ksqlDB planejado para fase v2 (conector HTTP REST).',
-  }));
+  ipcMain.handle(IPC_CHANNELS.KAFKA_KSQL_EXECUTE, (_ev, brokerId: string, statement: string) =>
+    wrapIpc(() => ksqlDbService.execute(brokerId, statement)),
+  );
 
   // Módulo RabbitMQ (MVP Operacional)
   ipcMain.handle(IPC_CHANNELS.RABBIT_NODES_LIST, (_ev, brokerId: string) =>
@@ -283,6 +293,7 @@ app.whenReady().then(() => {
   rabbitService = new RabbitService(store, streamManager);
   schemaRegistryService = new SchemaRegistryService(store);
   kafkaConnectService = new KafkaConnectService(store);
+  ksqlDbService = new KsqlDbService(store);
   registerIpcHandlers();
   createMainWindow();
 
