@@ -2,7 +2,7 @@ import { Minus, Square, X, Layers, Radio, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useAppStore } from '@/store/useAppStore';
-import logoDark from '@/assets/brand/logo.png';
+import logoDark from '@/assets/brand/logo-transparente.png';
 import logoLight from '@/assets/brand/logo-white.png';
 
 export function TitleBar() {

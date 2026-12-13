@@ -6,7 +6,7 @@ import { KafkaWorkspace } from '@/components/kafka/KafkaWorkspace';
 import { RabbitWorkspace } from '@/components/rabbitmq/RabbitWorkspace';
 import { NewConnectionModal } from '@/components/modals/NewConnectionModal';
 import { useAppStore } from '@/store/useAppStore';
-import logoDark from '@/assets/brand/logo.png';
+import logoDark from '@/assets/brand/logo-transparente.png';
 import logoLight from '@/assets/brand/logo-white.png';
 
 export function App() {
