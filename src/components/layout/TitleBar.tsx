@@ -1,12 +1,12 @@
 import { Minus, Square, X, Layers, Radio, Sun, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { setAppLanguage, type AppLanguage } from '@/i18n';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 import { useAppStore } from '@/store/useAppStore';
 import logoDark from '@/assets/brand/logo.png';
 import logoLight from '@/assets/brand/logo-white.png';
 
 export function TitleBar() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { activeModule, setActiveModule, theme, toggleTheme, fontSize, setFontSize } = useAppStore();
 
   return (
@@ -48,16 +48,7 @@ export function TitleBar() {
 
       {/* Controle de Fonte + Idioma + Tema + Controles nativos da janela */}
       <div className="app-no-drag flex items-center gap-1.5">
-        <select
-          value={i18n.language}
-          onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-          aria-label="Language"
-          className="mr-1 rounded-md border border-line bg-shell px-2 py-1 font-mono text-[11px] text-fg focus:border-brand focus:outline-none"
-        >
-          <option value="pt-BR">🇧🇷 PT-BR</option>
-          <option value="en">🇺🇸 EN</option>
-          <option value="es-ES">🇪🇸 ES-ES</option>
-        </select>
+        <LanguageSwitcher />
 
         <div className="mr-1 flex items-center rounded-md border border-line bg-shell px-1 py-0.5 font-mono text-[11px]">
           <button
