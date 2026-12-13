@@ -12,11 +12,13 @@
       <div class="container navbar-inner">
         <a href="#" class="brand-link">
           <img id="brand-logo" src="assets/logo-transparente.png" alt="MessageSmith" />
+          <span class="brand-tag">v0.1.0</span>
         </a>
 
         <nav class="nav-links">
           <a href="#origin" data-i18n="nav.origin">Origin</a>
           <a href="#capabilities" data-i18n="nav.capabilities">Capabilities</a>
+          <a href="#ecosystem" class="nav-sibling" data-i18n="nav.ecosystem">⚡ Sibling Apps</a>
           <a href="#quickstart" data-i18n="nav.quickstart">Quick Start</a>
           <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
         </nav>
@@ -49,6 +51,119 @@
             <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer" class="btn" data-i18n="hero.ctaRepo">
               Explore Source on GitHub
             </a>
+          </div>
+
+          <!-- Interactive App UI Preview -->
+          <div class="preview-tabs">
+            <button type="button" class="preview-tab active" data-preview="kafka">Apache Kafka — Topics &amp; JSON</button>
+            <button type="button" class="preview-tab" data-preview="rabbit">RabbitMQ — Safe Peek &amp; Forecast</button>
+          </div>
+
+          <div class="app-frame">
+            <div class="app-titlebar mono">
+              <span>MessageSmith — Local Kafka &amp; RabbitMQ Forge</span>
+              <span>PT-BR | EN | ES • A- 15px A+</span>
+            </div>
+            <div class="app-body">
+              <aside class="app-sidebar">
+                <div class="profile-item active">
+                  <strong>● Local Kafka</strong> <span class="mono" style="color:var(--accent-purple)">[KAFKA]</span>
+                  <div class="mono" style="color:var(--text-secondary)">localhost:9092</div>
+                </div>
+                <div class="profile-item">
+                  <strong>● Rabbit Local</strong> <span class="mono" style="color:var(--accent-cyan)">[RABBITMQ]</span>
+                  <div class="mono" style="color:var(--text-secondary)">amqp://localhost:5672</div>
+                </div>
+              </aside>
+              <div class="app-main" id="preview-kafka">
+                <div class="app-tabs mono">
+                  <span>Cluster Overview</span>
+                  <span>Brokers</span>
+                  <span class="tab-on">Topics &amp; Messages</span>
+                  <span>Consumers &amp; Offsets</span>
+                  <span>Schema Registry</span>
+                  <span>ksqlDB</span>
+                </div>
+                <table class="app-table mono">
+                  <thead>
+                    <tr>
+                      <th>Part</th>
+                      <th>Offset</th>
+                      <th>Key</th>
+                      <th>Payload</th>
+                      <th>Size</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="color:#06b6d4">p9</td>
+                      <td>357945</td>
+                      <td>"ord_984"</td>
+                      <td>{"event":"order.completed","amount":249.9,"currency":"BRL"}</td>
+                      <td>85B</td>
+                    </tr>
+                    <tr>
+                      <td style="color:#06b6d4">p9</td>
+                      <td>357946</td>
+                      <td>"ord_985"</td>
+                      <td>{"event":"payment.captured","method":"pix","status":"ok"}</td>
+                      <td>79B</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="app-json mono">
+                  <div><span style="color:#64748b">1</span> <span style="color:#facc15">{</span></div>
+                  <div><span style="color:#64748b">2</span>   <span style="color:#38bdf8">"event"</span>: <span style="color:#4ade80">"order.completed"</span>,</div>
+                  <div><span style="color:#64748b">3</span>   <span style="color:#38bdf8">"amount"</span>: <span style="color:#fcd34d">249.9</span>,</div>
+                  <div><span style="color:#64748b">4</span>   <span style="color:#38bdf8">"currency"</span>: <span style="color:#4ade80">"BRL"</span></div>
+                  <div><span style="color:#64748b">5</span> <span style="color:#facc15">}</span></div>
+                </div>
+              </div>
+
+              <div class="app-main" id="preview-rabbit" style="display:none">
+                <div class="app-tabs mono">
+                  <span class="tab-on">Queues &amp; Streams (Safe Peek)</span>
+                  <span>Search &amp; DLQ Replay</span>
+                  <span>Live Spy</span>
+                  <span>Topology &amp; Bindings</span>
+                  <span>Health &amp; Drain Forecast</span>
+                </div>
+                <table class="app-table mono">
+                  <thead>
+                    <tr>
+                      <th>Exchange</th>
+                      <th>Routing Key</th>
+                      <th>Payload</th>
+                      <th>Size</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="color:#8b5cf6">orders.dlx</td>
+                      <td>orders.retry</td>
+                      <td>{"orderId":"ord_984","reason":"timeout","x_death":2}</td>
+                      <td>92B</td>
+                    </tr>
+                    <tr>
+                      <td style="color:#8b5cf6">(default)</td>
+                      <td>payments.queue</td>
+                      <td>{"txId":"tx_pix_984","status":"settled"}</td>
+                      <td>64B</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="app-json mono">
+                  <div><span style="color:#64748b">1</span> <span style="color:#facc15">{</span></div>
+                  <div><span style="color:#64748b">2</span>   <span style="color:#38bdf8">"orderId"</span>: <span style="color:#4ade80">"ord_984"</span>,</div>
+                  <div><span style="color:#64748b">3</span>   <span style="color:#38bdf8">"x_death"</span>: <span style="color:#fcd34d">2</span></div>
+                  <div><span style="color:#64748b">4</span> <span style="color:#facc15">}</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="app-statusbar mono">
+              <span>● 2 brokers connected</span>
+              <span>MessageSmith v0.1.0</span>
+            </div>
           </div>
         </div>
       </section>
@@ -114,6 +229,35 @@
         </div>
       </section>
 
+      <section id="ecosystem" class="section">
+        <div class="container">
+          <h2 data-i18n="eco.title">The *Smith Ecosystem — Sibling Apps</h2>
+          <p class="section-sub" data-i18n="eco.subtitle">
+            Part of a 100% open-source, offline-first suite of native desktop developer tools.
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <h3>⚡ Hooksmith</h3>
+              <p data-i18n="eco.hookDesc">
+                Local API &amp; Webhook Forge — intercept HTTP/HTTPS traffic, mock responses with zero-config SSL, trigger async callbacks, and replay requests offline.
+              </p>
+              <a href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer" class="btn">
+                claudsan.github.io/hooksmith →
+              </a>
+            </div>
+            <div class="card">
+              <h3>⚡ LoadSmith</h3>
+              <p data-i18n="eco.loadDesc">
+                Local Load &amp; Stress Testing Forge — benchmark HTTP APIs and endpoints with real-time latency percentiles and throughput charts without cloud lock-in.
+              </p>
+              <a href="https://claudsan.github.io/loadsmith/" target="_blank" rel="noreferrer" class="btn">
+                claudsan.github.io/loadsmith →
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="quickstart" class="section">
         <div class="container">
           <h2 data-i18n="qs.title">Quick Start &amp; Local CLI</h2>
@@ -139,7 +283,7 @@ npm test &amp;&amp; npm run dev</pre>
 
     <footer class="footer">
       <div class="container footer-inner">
-        <span>MessageSmith — MIT License</span>
+        <span>MessageSmith v0.1.0 — MIT License</span>
         <span>
           Sibling Apps:
           <a href="https://claudsan.github.io/hooksmith/" target="_blank" rel="noreferrer">Hooksmith</a> •

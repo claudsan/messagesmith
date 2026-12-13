@@ -2,6 +2,7 @@ const I18N = {
   en: {
     'nav.origin': 'Origin',
     'nav.capabilities': 'Capabilities',
+    'nav.ecosystem': '⚡ Sibling Apps',
     'nav.quickstart': 'Quick Start',
     'nav.privacy': 'Privacy',
     'hero.badge': '100% OPEN SOURCE • LOCAL-FIRST • NO DOCKER',
@@ -37,6 +38,12 @@ const I18N = {
     'cap.u4': 'Loopback-only local automation API & CLI',
     'qs.title': 'Quick Start & Local CLI',
     'qs.subtitle': 'Run from source in seconds with Node.js 22+.',
+    'eco.title': 'The *Smith Ecosystem — Sibling Apps',
+    'eco.subtitle': 'Part of a 100% open-source, offline-first suite of native desktop developer tools.',
+    'eco.hookDesc':
+      'Local API & Webhook Forge — intercept HTTP/HTTPS traffic, mock responses with zero-config SSL, trigger async callbacks, and replay requests offline.',
+    'eco.loadDesc':
+      'Local Load & Stress Testing Forge — benchmark HTTP APIs and endpoints with real-time latency percentiles and throughput charts without cloud lock-in.',
     'priv.title': '100% Local & Open Source',
     'priv.subtitle':
       'Zero telemetry, zero cloud relays. All broker credentials are encrypted locally via Electron safeStorage.',
@@ -44,6 +51,7 @@ const I18N = {
   'pt-BR': {
     'nav.origin': 'Origem',
     'nav.capabilities': 'Recursos',
+    'nav.ecosystem': '⚡ Apps Irmãos',
     'nav.quickstart': 'Início Rápido',
     'nav.privacy': 'Privacidade',
     'hero.badge': '100% OPEN SOURCE • LOCAL-FIRST • SEM DOCKER',
@@ -79,6 +87,12 @@ const I18N = {
     'cap.u4': 'API local de automação (127.0.0.1) & CLI',
     'qs.title': 'Início Rápido & CLI Local',
     'qs.subtitle': 'Execute a partir do código-fonte em segundos com Node.js 22+.',
+    'eco.title': 'Ecossistema *Smith — Apps Irmãos',
+    'eco.subtitle': 'Parte de uma suíte 100% open-source e offline-first de ferramentas desktop nativas.',
+    'eco.hookDesc':
+      'Forja Local de APIs & Webhooks — intercepte tráfego HTTP/HTTPS, crie mocks com SSL zero-config, dispare callbacks assíncronos e faça replay offline.',
+    'eco.loadDesc':
+      'Forja Local de Testes de Carga — meça performance de APIs HTTP com percentis de latência e gráficos em tempo real sem depender de nuvem.',
     'priv.title': '100% Local & Open Source',
     'priv.subtitle':
       'Zero telemetria, zero serviços em nuvem. Todas as credenciais ficam cifradas localmente com Electron safeStorage.',
@@ -86,6 +100,7 @@ const I18N = {
   'es-ES': {
     'nav.origin': 'Origen',
     'nav.capabilities': 'Capacidades',
+    'nav.ecosystem': '⚡ Apps Hermanas',
     'nav.quickstart': 'Inicio Rápido',
     'nav.privacy': 'Privacidad',
     'hero.badge': '100% OPEN SOURCE • LOCAL-FIRST • SIN DOCKER',
@@ -121,6 +136,12 @@ const I18N = {
     'cap.u4': 'API local de automatización (127.0.0.1) y CLI',
     'qs.title': 'Inicio Rápido y CLI Local',
     'qs.subtitle': 'Ejecuta desde el código fuente en segundos con Node.js 22+.',
+    'eco.title': 'Ecosistema *Smith — Apps Hermanas',
+    'eco.subtitle': 'Parte de una suite 100% open-source y offline-first de herramientas de escritorio nativas.',
+    'eco.hookDesc':
+      'Forja Local de APIs y Webhooks — intercepta tráfico HTTP/HTTPS, crea mocks con SSL zero-config, dispara callbacks asíncronos y haz replay offline.',
+    'eco.loadDesc':
+      'Forja Local de Pruebas de Carga — mide el rendimiento de APIs HTTP con percentiles de latencia y gráficos en tiempo real sin depender de la nube.',
     'priv.title': '100% Local y Open Source',
     'priv.subtitle':
       'Cero telemetría, cero relés en la nube. Todas las credenciales se cifran localmente mediante Electron safeStorage.',
@@ -163,3 +184,17 @@ if (themeBtn) {
     applyTheme(current === 'dark' ? 'light' : 'dark');
   });
 }
+
+document.querySelectorAll('.preview-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.getAttribute('data-preview');
+    document.querySelectorAll('.preview-tab').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const kafkaEl = document.getElementById('preview-kafka');
+    const rabbitEl = document.getElementById('preview-rabbit');
+    if (kafkaEl && rabbitEl) {
+      kafkaEl.style.display = target === 'kafka' ? 'flex' : 'none';
+      rabbitEl.style.display = target === 'rabbit' ? 'flex' : 'none';
+    }
+  });
+});
