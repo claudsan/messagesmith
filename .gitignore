@@ -7,5 +7,5 @@ release/
 Thumbs.db
 .env
 .env.*
-doc/
+doc-local/
 
