@@ -9,6 +9,9 @@ import {
   Square,
   ShieldAlert,
   Send,
+  Plus,
+  Trash2,
+  Eraser,
 } from 'lucide-react';
 import { useAppStore, type RabbitTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
@@ -43,6 +46,8 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
   const [queues, setQueues] = useState<RabbitQueueSummary[]>([]);
   const [selectedQueue, setSelectedQueue] = useState('');
+  const [newQueueName, setNewQueueName] = useState('');
+  const [newQueueType, setNewQueueType] = useState<'classic' | 'quorum' | 'stream'>('classic');
   const [peekMessages, setPeekMessages] = useState<RabbitMessageRecord[]>([]);
   const [filterText, setFilterText] = useState('');
   const [filterRegex, setFilterRegex] = useState('');
@@ -84,6 +89,50 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
       setError(res.error ?? 'Falha ao listar filas');
     }
     setLoading(false);
+  };
+
+  const handleCreateQueue = async () => {
+    if (!newQueueName.trim() || !window.messagesmith) return;
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.createQueue(broker.id, {
+      vhost: defaultVhost,
+      name: newQueueName.trim(),
+      type: newQueueType,
+      durable: true,
+    });
+    if (res.ok) {
+      setNewQueueName('');
+      void loadQueues();
+    } else {
+      setError(res.error ?? 'Falha ao criar fila');
+    }
+  };
+
+  const handleDeleteQueue = async (queue: string) => {
+    if (!window.messagesmith) return;
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.deleteQueue(broker.id, defaultVhost, queue);
+    if (res.ok) {
+      if (selectedQueue === queue) {
+        setSelectedQueue('');
+        setPeekMessages([]);
+      }
+      void loadQueues();
+    } else {
+      setError(res.error ?? 'Falha ao excluir fila');
+    }
+  };
+
+  const handlePurgeQueue = async (queue: string) => {
+    if (!window.messagesmith) return;
+    setError(null);
+    const res = await window.messagesmith.rabbitmq.purgeQueue(broker.id, defaultVhost, queue);
+    if (res.ok) {
+      if (selectedQueue === queue) setPeekMessages([]);
+      void loadQueues();
+    } else {
+      setError(res.error ?? 'Falha ao esvaziar fila');
+    }
   };
 
   const handleSafePeek = async () => {
@@ -295,20 +344,73 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   </button>
                 </div>
 
+                <div className="mb-3 flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newQueueName}
+                    onChange={(e) => setNewQueueName(e.target.value)}
+                    placeholder="nova-fila"
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-xs text-fg focus:border-brand focus:outline-none"
+                  />
+                  <select
+                    value={newQueueType}
+                    onChange={(e) => setNewQueueType(e.target.value as 'classic' | 'quorum' | 'stream')}
+                    className="rounded-lg border border-line bg-shell px-2 py-1.5 font-mono text-[11px] text-fg"
+                  >
+                    <option value="classic">classic</option>
+                    <option value="quorum">quorum</option>
+                    <option value="stream">stream</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleCreateQueue()}
+                    title="Criar fila"
+                    className="flex items-center rounded-lg bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-hover"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
                 <div className="max-h-96 space-y-1 overflow-y-auto">
                   {queues.map((q) => (
                     <div
                       key={q.name}
                       onClick={() => setSelectedQueue(q.name)}
-                      className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs ${
+                      className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs ${
                         selectedQueue === q.name
                           ? 'bg-elevated text-brand ring-1 ring-brand/40'
                           : 'text-fg hover:bg-hover'
                       }`}
                     >
-                      <div className="truncate font-mono font-medium">{q.name}</div>
-                      <div className="mt-0.5 text-[10px] text-fg-muted">
-                        Ready: {q.messagesReady} • Unacked: {q.messagesUnacked} • Consumers: {q.consumers}
+                      <div className="min-w-0">
+                        <div className="truncate font-mono font-medium">{q.name}</div>
+                        <div className="mt-0.5 text-[10px] text-fg-muted">
+                          Ready: {q.messagesReady} • Unacked: {q.messagesUnacked} • Cons: {q.consumers}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100">
+                        <button
+                          type="button"
+                          title="Esvaziar fila (Purge)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handlePurgeQueue(q.name);
+                          }}
+                          className="rounded p-1 text-fg-subtle hover:text-warn"
+                        >
+                          <Eraser className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Excluir fila"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDeleteQueue(q.name);
+                          }}
+                          className="rounded p-1 text-fg-subtle hover:text-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
                   ))}

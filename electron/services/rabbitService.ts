@@ -155,6 +155,42 @@ export class RabbitService {
     });
   }
 
+  public async createQueue(
+    brokerId: string,
+    params: { vhost: string; name: string; type: 'classic' | 'quorum' | 'stream'; durable: boolean; dlxExchange?: string },
+  ): Promise<void> {
+    const vhost = encodeURIComponent(params.vhost || '/');
+    const name = encodeURIComponent(params.name);
+    const args: Record<string, unknown> = { 'x-queue-type': params.type };
+    if (params.dlxExchange?.trim()) {
+      args['x-dead-letter-exchange'] = params.dlxExchange.trim();
+    }
+    await this.mgmtFetch<unknown>(brokerId, `/api/queues/${vhost}/${name}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        durable: params.durable,
+        auto_delete: false,
+        arguments: args,
+      }),
+    });
+  }
+
+  public async deleteQueue(brokerId: string, vhost: string, queue: string): Promise<void> {
+    const encVhost = encodeURIComponent(vhost || '/');
+    const encQueue = encodeURIComponent(queue);
+    await this.mgmtFetch<unknown>(brokerId, `/api/queues/${encVhost}/${encQueue}`, {
+      method: 'DELETE',
+    });
+  }
+
+  public async purgeQueue(brokerId: string, vhost: string, queue: string): Promise<void> {
+    const encVhost = encodeURIComponent(vhost || '/');
+    const encQueue = encodeURIComponent(queue);
+    await this.mgmtFetch<unknown>(brokerId, `/api/queues/${encVhost}/${encQueue}/contents`, {
+      method: 'DELETE',
+    });
+  }
+
   public async safePeek(brokerId: string, req: RabbitSafePeekRequest): Promise<RabbitMessageRecord[]> {
     const encodedVhost = encodeURIComponent(req.vhost || '/');
     const encodedQueue = encodeURIComponent(req.queue);
@@ -581,7 +617,10 @@ export class RabbitService {
       throw new Error(`RabbitMQ Management HTTP ${res.status}: ${body || res.statusText}`);
     }
 
-    return (await res.json()) as T;
+    if (res.status === 204) return undefined as T;
+    const text = await res.text();
+    if (!text) return undefined as T;
+    return JSON.parse(text) as T;
   }
 
   private formatFetchError(baseUrl: string, err: unknown): string {

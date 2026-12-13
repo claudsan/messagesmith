@@ -88,6 +88,9 @@ export const IPC_CHANNELS = {
   // Módulo RabbitMQ
   RABBIT_NODES_LIST: 'rabbit:nodes-list',
   RABBIT_QUEUES_LIST: 'rabbit:queues-list',
+  RABBIT_QUEUE_CREATE: 'rabbit:queue-create',
+  RABBIT_QUEUE_DELETE: 'rabbit:queue-delete',
+  RABBIT_QUEUE_PURGE: 'rabbit:queue-purge',
   RABBIT_SAFE_PEEK: 'rabbit:safe-peek',
   RABBIT_DLQ_GROUPS: 'rabbit:dlq-groups',
   RABBIT_REPLAY: 'rabbit:replay',
@@ -197,6 +200,12 @@ export interface MessageSmithApi {
   rabbitmq: {
     listNodes: (brokerId: string) => Promise<IpcResult<RabbitNodeOverview[]>>;
     listQueues: (brokerId: string, vhost?: string) => Promise<IpcResult<RabbitQueueSummary[]>>;
+    createQueue: (
+      brokerId: string,
+      params: { vhost: string; name: string; type: 'classic' | 'quorum' | 'stream'; durable: boolean; dlxExchange?: string },
+    ) => Promise<IpcResult<void>>;
+    deleteQueue: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<void>>;
+    purgeQueue: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<void>>;
     safePeek: (brokerId: string, req: RabbitSafePeekRequest) => Promise<IpcResult<RabbitMessageRecord[]>>;
     getDlqGroups: (brokerId: string, vhost: string, queue: string) => Promise<IpcResult<RabbitDlqGroup[]>>;
     replayMessages: (brokerId: string, req: RabbitReplayRequest) => Promise<IpcResult<RabbitReplayResult>>;

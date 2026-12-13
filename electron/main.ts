@@ -278,6 +278,20 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.RABBIT_QUEUES_LIST, (_ev, brokerId: string, vhost?: string) =>
     wrapIpc(() => rabbitService.listQueues(brokerId, vhost)),
   );
+  ipcMain.handle(
+    IPC_CHANNELS.RABBIT_QUEUE_CREATE,
+    (
+      _ev,
+      brokerId: string,
+      params: { vhost: string; name: string; type: 'classic' | 'quorum' | 'stream'; durable: boolean; dlxExchange?: string },
+    ) => wrapIpc(() => rabbitService.createQueue(brokerId, params)),
+  );
+  ipcMain.handle(IPC_CHANNELS.RABBIT_QUEUE_DELETE, (_ev, brokerId: string, vhost: string, queue: string) =>
+    wrapIpc(() => rabbitService.deleteQueue(brokerId, vhost, queue)),
+  );
+  ipcMain.handle(IPC_CHANNELS.RABBIT_QUEUE_PURGE, (_ev, brokerId: string, vhost: string, queue: string) =>
+    wrapIpc(() => rabbitService.purgeQueue(brokerId, vhost, queue)),
+  );
   ipcMain.handle(IPC_CHANNELS.RABBIT_SAFE_PEEK, (_ev, brokerId: string, req: RabbitSafePeekRequest) =>
     wrapIpc(() => rabbitService.safePeek(brokerId, req)),
   );
