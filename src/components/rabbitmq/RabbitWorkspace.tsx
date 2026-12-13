@@ -65,6 +65,12 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
     140,
     520,
   );
+  const { size: healthLeftWidth, updateSize: setHealthLeftWidth, resetSize: resetHealthLeftWidth } = useResizablePane(
+    'messagesmith-rabbit-health-w',
+    480,
+    260,
+    900,
+  );
   const [filterText, setFilterText] = useState('');
   const [filterRegex, setFilterRegex] = useState('');
   const [filterHeader, setFilterHeader] = useState('');
@@ -883,8 +889,11 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {rabbitTab === 'health' && (
-            <div className="grid h-full flex-1 grid-cols-1 divide-y divide-line overflow-hidden bg-panel lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-              <div className="min-h-0 overflow-y-auto p-3">
+            <div className="flex h-full flex-1 flex-col overflow-hidden bg-panel xl:flex-row">
+              <div
+                style={{ width: `${healthLeftWidth}px` }}
+                className="flex w-full shrink-0 flex-col overflow-y-auto p-3 xl:h-full xl:w-auto"
+              >
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   <ShieldAlert className="h-3.5 w-3.5 text-warn" /> Health Report
                 </h3>
@@ -916,34 +925,58 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
 
-              <div className="border border-line bg-panel p-4">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-muted">
+              <div className="hidden xl:flex">
+                <SplitResizer
+                  direction="vertical"
+                  currentSize={healthLeftWidth}
+                  onResize={setHealthLeftWidth}
+                  onReset={resetHealthLeftWidth}
+                />
+              </div>
+
+              <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-3">
+                <h3 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Drain Forecast (Previsão de Escoamento)
                 </h3>
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="border-b border-line text-fg-muted">
-                    <tr>
-                      <th className="py-1.5">Fila</th>
-                      <th className="py-1.5">Ready</th>
-                      <th className="py-1.5">Net/s</th>
-                      <th className="py-1.5">Status / ETA</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {forecasts.map((f) => (
-                      <tr key={f.queue}>
-                        <td className="py-1.5">{f.queue}</td>
-                        <td className="py-1.5">{f.messagesReady}</td>
-                        <td className="py-1.5">{f.netDrainRatePerSec.toFixed(1)}</td>
-                        <td className="py-1.5">
-                          {f.status === 'draining' && f.estimatedSecondsToDrain !== null
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <VirtualMessageTable
+                    rows={forecasts}
+                    getKey={(f) => f.queue}
+                    heightClass="h-full"
+                    emptyText="Nenhuma fila encontrada para previsão."
+                    columns={[
+                      {
+                        key: 'queue',
+                        header: 'Fila',
+                        defaultWidth: 180,
+                        render: (f) => <span className="text-fg">{f.queue}</span>,
+                      },
+                      {
+                        key: 'ready',
+                        header: 'Ready',
+                        defaultWidth: 90,
+                        align: 'right',
+                        render: (f) => f.messagesReady,
+                      },
+                      {
+                        key: 'net',
+                        header: 'Net/s',
+                        defaultWidth: 90,
+                        align: 'right',
+                        render: (f) => f.netDrainRatePerSec.toFixed(1),
+                      },
+                      {
+                        key: 'status',
+                        header: 'Status / ETA',
+                        widthClass: 'min-w-[140px] flex-1',
+                        render: (f) =>
+                          f.status === 'draining' && f.estimatedSecondsToDrain !== null
                             ? `~${f.estimatedSecondsToDrain}s`
-                            : f.status}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                            : f.status,
+                      },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
           )}
