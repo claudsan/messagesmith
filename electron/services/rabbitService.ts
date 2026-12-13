@@ -549,15 +549,32 @@ export class RabbitService {
     const auth = Buffer.from(`${cfg.username}:${password}`, 'utf8').toString('base64');
     const base = cfg.managementUrl.replace(/\/+$/, '');
 
-    const res = await fetch(`${base}${apiPath}`, {
-      ...init,
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/json',
-        ...(init?.headers ?? {}),
-      },
-      signal: AbortSignal.timeout(cfg.requestTimeoutMs || 10_000),
-    });
+    const doFetch = async (targetBase: string): Promise<Response> =>
+      fetch(`${targetBase}${apiPath}`, {
+        ...init,
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json',
+          ...(init?.headers ?? {}),
+        },
+        signal: AbortSignal.timeout(cfg.requestTimeoutMs || 10_000),
+      });
+
+    let res: Response;
+    try {
+      res = await doFetch(base);
+    } catch (err) {
+      // Fallback para 127.0.0.1 quando localhost resolve para IPv6 (::1) e o RabbitMQ ouve apenas em IPv4
+      if (base.includes('://localhost')) {
+        try {
+          res = await doFetch(base.replace('://localhost', '://127.0.0.1'));
+        } catch (fallbackErr) {
+          throw new Error(this.formatFetchError(base, fallbackErr));
+        }
+      } else {
+        throw new Error(this.formatFetchError(base, err));
+      }
+    }
 
     if (!res.ok) {
       const body = await res.text().catch(() => '');
@@ -565,5 +582,20 @@ export class RabbitService {
     }
 
     return (await res.json()) as T;
+  }
+
+  private formatFetchError(baseUrl: string, err: unknown): string {
+    if (err instanceof Error) {
+      const cause = (err as Error & { cause?: unknown }).cause;
+      const causeMsg =
+        cause instanceof Error
+          ? cause.message || (cause as NodeJS.ErrnoException).code
+          : cause
+            ? String(cause)
+            : '';
+      const detail = causeMsg || err.message;
+      return `Falha ao acessar RabbitMQ Management API (${baseUrl}): ${detail}`;
+    }
+    return `Falha ao acessar RabbitMQ Management API (${baseUrl}): ${String(err)}`;
   }
 }

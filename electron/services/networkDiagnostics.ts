@@ -164,6 +164,27 @@ export async function testBrokerProfileConnection(profile: BrokerProfile): Promi
     durationMs: netRes.tcpLatencyMs ?? 0,
   });
 
+  try {
+    const mgmtUrl = new URL(profile.config.managementUrl);
+    const mgmtPort = Number(mgmtUrl.port || (mgmtUrl.protocol === 'https:' ? 443 : 15672));
+    const mgmtRes = await diagnoseTcpEndpoint(
+      mgmtUrl.hostname,
+      mgmtPort,
+      mgmtUrl.protocol === 'https:',
+      profile.config.requestTimeoutMs,
+    );
+    diagnostics.push({
+      step: `Management API ${mgmtUrl.hostname}:${mgmtPort}`,
+      ok: mgmtRes.reachable,
+      detail: mgmtRes.reachable
+        ? `Acessível em ${mgmtRes.tcpLatencyMs}ms`
+        : (mgmtRes.error ?? 'Management plugin inacessível'),
+      durationMs: mgmtRes.tcpLatencyMs ?? 0,
+    });
+  } catch {
+    // Ignora se managementUrl inválida
+  }
+
   return {
     ok: netRes.reachable,
     latencyMs: Math.round(performance.now() - started),
