@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
+import { VirtualMessageList } from '@/components/common/VirtualMessageList';
 import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
 import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
 import { KsqlDbTab } from '@/components/kafka/KsqlDbTab';
@@ -97,9 +98,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [newMaskPath, setNewMaskPath] = useState('$.password');
 
   // Produtor
+  const [prodPartition, setProdPartition] = useState<string>('');
   const [prodKey, setProdKey] = useState('');
   const [prodKeyNull, setProdKeyNull] = useState(false);
   const [prodValue, setProdValue] = useState('{"id":"{{uuid}}","seq":{{counter}},"ts":"{{now}}"}');
+  const [prodHeaders, setProdHeaders] = useState<Array<{ key: string; value: string }>>([]);
   const [prodBatch, setProdBatch] = useState(1);
   const [prodTokens, setProdTokens] = useState(true);
   const [prodFeedback, setProdFeedback] = useState<string | null>(null);
@@ -249,11 +252,13 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const handleProduce = async () => {
     if (!selectedTopic || !window.messagesmith) return;
     setProdFeedback(null);
+    const parsedPartition = prodPartition.trim() === '' ? undefined : Number(prodPartition);
     const res = await window.messagesmith.kafka.produceMessages(broker.id, {
       topic: selectedTopic,
+      partition: Number.isFinite(parsedPartition) ? parsedPartition : undefined,
       key: prodKeyNull ? null : prodKey,
       value: prodValue,
-      headers: [],
+      headers: prodHeaders.filter((h) => h.key.trim().length > 0),
       keySerializer: 'string',
       valueSerializer: 'string',
       batchCount: prodBatch,
@@ -264,6 +269,21 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     } else {
       setError(res.error ?? 'Falha ao produzir mensagem');
     }
+  };
+
+  const handleLoadIntoProducer = (m: KafkaMessageRecord) => {
+    setProdPartition(String(m.partition));
+    if (m.key === null) {
+      setProdKeyNull(true);
+      setProdKey('');
+    } else {
+      setProdKeyNull(false);
+      setProdKey(m.key);
+    }
+    setProdValue(m.value ?? '');
+    setProdHeaders(
+      Object.entries(m.headers).map(([key, value]) => ({ key, value: value ?? '' })),
+    );
   };
 
   const handleCreateTopic = async () => {
@@ -681,25 +701,31 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                     </button>
                   </div>
 
-                  <div className="max-h-72 space-y-2 overflow-y-auto">
-                    {messages.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-fg-muted">
-                        Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Stream".
-                      </p>
-                    ) : (
-                      messages.map((m) => (
-                        <div key={m.id} className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
-                          <div className="flex items-center justify-between text-fg-muted">
-                            <span>
-                              p{m.partition} • offset {m.offset} • key: {m.key === null ? '<null>' : m.key || '""'}
-                            </span>
+                  <VirtualMessageList
+                    items={messages}
+                    getKey={(m) => m.id}
+                    emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Stream".'
+                    renderItem={(m) => (
+                      <div className="rounded-lg border border-line bg-shell p-2.5 font-mono text-[11px]">
+                        <div className="flex items-center justify-between text-fg-muted">
+                          <span>
+                            p{m.partition} • offset {m.offset} • key: {m.key === null ? '<null>' : m.key || '""'}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleLoadIntoProducer(m)}
+                              className="rounded border border-line bg-elevated px-1.5 py-0.5 text-[10px] text-brand hover:bg-hover"
+                            >
+                              Editar &amp; Reenviar
+                            </button>
                             <span>{new Date(m.timestamp).toLocaleTimeString()}</span>
                           </div>
-                          <PayloadViewer value={m.value} />
                         </div>
-                      ))
+                        <PayloadViewer value={m.value} />
+                      </div>
                     )}
-                  </div>
+                  />
                 </div>
 
                 <div className="rounded-xl border border-line bg-panel p-4">
@@ -731,7 +757,15 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   </div>
 
                   <div className="space-y-2 text-xs">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        value={prodPartition}
+                        onChange={(e) => setProdPartition(e.target.value)}
+                        placeholder="Partição (auto)"
+                        className="w-28 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
+                      />
                       <input
                         type="text"
                         value={prodKey}
@@ -748,7 +782,52 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         />
                         Key = null real
                       </label>
+                      <button
+                        type="button"
+                        onClick={() => setProdHeaders((h) => [...h, { key: '', value: '' }])}
+                        className="rounded border border-line bg-elevated px-2 py-1 text-[11px] text-fg hover:bg-hover"
+                      >
+                        + Header
+                      </button>
                     </div>
+
+                    {prodHeaders.length > 0 && (
+                      <div className="space-y-1">
+                        {prodHeaders.map((h, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={h.key}
+                              onChange={(e) =>
+                                setProdHeaders((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, key: e.target.value } : item)),
+                                )
+                              }
+                              placeholder="header key"
+                              className="w-40 rounded border border-line bg-shell px-2 py-1 font-mono text-[11px] text-fg"
+                            />
+                            <input
+                              type="text"
+                              value={h.value}
+                              onChange={(e) =>
+                                setProdHeaders((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)),
+                                )
+                              }
+                              placeholder="header value"
+                              className="flex-1 rounded border border-line bg-shell px-2 py-1 font-mono text-[11px] text-fg"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setProdHeaders((prev) => prev.filter((_, i) => i !== idx))}
+                              className="rounded p-1 text-fg-subtle hover:text-danger"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     <textarea
                       rows={3}
