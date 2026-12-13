@@ -33,7 +33,7 @@ const I18N = {
     'car.d9': '<strong>9. Health & Drain Forecast:</strong> Automatic alerts for growing backlogs or stalled queues, plus real-time drain ETA.',
     'car.d10': '<strong>10. Light Forge Theme:</strong> High-contrast light theme and adjustable font size, keeping every panel edge-to-edge.',
     'story.eyebrow': '☕ FROM DEV TO DEV',
-    'story.title': 'Born at 2 a.m., in front of a dead-letter queue with 3,000 messages',
+    'story.title': 'Born at 2 a.m., in front of a dead-letter queue with 300,000 messages',
     'story.desc':
       "MessageSmith wasn't born in a planning meeting. It was born on an on-call night, juggling four tools to answer one simple question: what is wrong with these messages?",
     'story.s1t': 'The alert',
@@ -128,7 +128,7 @@ const I18N = {
     'car.d9': '<strong>9. Health & Drain Forecast:</strong> Alertas automáticos de backlog crescendo ou fila parada e previsão de escoamento em tempo real.',
     'car.d10': '<strong>10. Tema Light Forge:</strong> Tema claro de alto contraste e ajuste de fonte, mantendo os painéis ocupando 100% da tela.',
     'story.eyebrow': '☕ DE DEV PARA DEV',
-    'story.title': 'Nascido às 2h da manhã, diante de uma DLQ com 3.000 mensagens presas',
+    'story.title': 'Nascido às 2h da manhã, diante de uma DLQ com 300.000 mensagens presas',
     'story.desc':
       'O MessageSmith não nasceu em uma reunião de planejamento. Nasceu em uma madrugada de plantão, alternando entre quatro ferramentas para responder uma pergunta simples: o que tem dentro dessas mensagens?',
     'story.s1t': 'O alerta',
@@ -223,7 +223,7 @@ const I18N = {
     'car.d9': '<strong>9. Health & Drain Forecast:</strong> Alertas de colas estancadas o backlog creciente y estimación de vaciado en tiempo real.',
     'car.d10': '<strong>10. Tema Light Forge:</strong> Tema claro de alto contraste y tamaño de fuente ajustable, ocupando toda la pantalla.',
     'story.eyebrow': '☕ DE DEV A DEV',
-    'story.title': 'Nacido a las 2 a.m., frente a una DLQ con 3.000 mensajes atascados',
+    'story.title': 'Nacido a las 2 a.m., frente a una DLQ con 300.000 mensajes atascados',
     'story.desc':
       'MessageSmith no nació en una reunión de planificación. Nació en una madrugada de guardia, saltando entre cuatro herramientas para responder una simple pregunta: ¿qué hay en estos mensajes?',
     'story.s1t': 'La alerta',
