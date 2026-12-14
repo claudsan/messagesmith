@@ -27,13 +27,12 @@ import { useAppStore, type KafkaTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
 import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
 import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
+import { UtilitiesPanel } from '@/components/common/UtilitiesPanel';
 import { SchemaRegistryTab } from '@/components/kafka/SchemaRegistryTab';
 import { KafkaConnectTab } from '@/components/kafka/KafkaConnectTab';
 import { KsqlDbTab } from '@/components/kafka/KsqlDbTab';
 import type {
-  AppLogEntry,
   BrokerProfile,
-  DataMaskingRule,
   KafkaAclEntry,
   KafkaBrokerInfo,
   KafkaClusterOverview,
@@ -42,7 +41,6 @@ import type {
   KafkaConsumerOffsetRow,
   KafkaMessageRecord,
   KafkaTopicSummary,
-  NetworkDiagnosticResult,
 } from '@shared/types';
 
 const KAFKA_TABS: Array<{ id: KafkaTab; label: string; icon: typeof Server }> = [
@@ -112,18 +110,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   );
   const { size: consumersLeftWidth, updateSize: setConsumersLeftWidth, resetSize: resetConsumersLeftWidth } =
     useResizablePane('messagesmith-kafka-consumers-w', 420, 260, 800);
-  const { size: utilitiesLeftWidth, updateSize: setUtilitiesLeftWidth, resetSize: resetUtilitiesLeftWidth } =
-    useResizablePane('messagesmith-kafka-utilities-w', 520, 300, 900);
   const [textFilter, setTextFilter] = useState('');
   const [applyMasking, setApplyMasking] = useState(true);
   const [streaming, setStreaming] = useState(false);
   const [soundAlert, setSoundAlert] = useState(false);
 
-  // Data Masking & Preferências Globais
-  const [maskingRules, setMaskingRules] = useState<DataMaskingRule[]>([]);
-  const [newMaskPath, setNewMaskPath] = useState('$.password');
-  const [globalTimeoutMs, setGlobalTimeoutMs] = useState(10_000);
-  const [proxyUrl, setProxyUrl] = useState('');
   const [favoriteTopics, setFavoriteTopics] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('messagesmith-fav-topics') ?? '[]') as string[];
@@ -167,13 +158,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [aclPrincipal, setAclPrincipal] = useState('User:app-service');
   const [aclResource, setAclResource] = useState('*');
   const [aclOp, setAclOp] = useState<KafkaAclEntry['operation']>('READ');
-
-  // Rede & Logs
-  const [diagHost, setDiagHost] = useState('localhost');
-  const [diagPort, setDiagPort] = useState(9092);
-  const [diagTls, setDiagTls] = useState(false);
-  const [diagResult, setDiagResult] = useState<NetworkDiagnosticResult | null>(null);
-  const [logs, setLogs] = useState<AppLogEntry[]>([]);
 
   const loadOverview = async () => {
     const api = window.messagesmith;
@@ -237,14 +221,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
       setConsumers([]);
       setGroupOffsets([]);
       setAcls([]);
-      if (kafkaTab === 'utilities') {
-        void window.messagesmith?.prefs.listLogs().then(setLogs);
-        void window.messagesmith?.prefs.get().then((p) => {
-          setMaskingRules(p.dataMaskingRules);
-          setGlobalTimeoutMs(p.globalRequestTimeoutMs);
-          setProxyUrl(p.proxyUrl ?? '');
-        });
-      }
       return;
     }
 
@@ -252,14 +228,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     else if (kafkaTab === 'topics') void loadTopics();
     else if (kafkaTab === 'consumers') void loadConsumers();
     else if (kafkaTab === 'acls') void loadAcls();
-    else if (kafkaTab === 'utilities') {
-      void window.messagesmith?.prefs.listLogs().then(setLogs);
-      void window.messagesmith?.prefs.get().then((p) => {
-        setMaskingRules(p.dataMaskingRules);
-        setGlobalTimeoutMs(p.globalRequestTimeoutMs);
-        setProxyUrl(p.proxyUrl ?? '');
-      });
-    }
   }, [broker.id, kafkaTab, status]);
 
   useEffect(() => {
@@ -418,26 +386,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     }
   };
 
-  const handleSaveGlobalPrefs = async () => {
-    await window.messagesmith?.prefs.update({
-      globalRequestTimeoutMs: globalTimeoutMs,
-      proxyUrl: proxyUrl.trim() || undefined,
-    });
-  };
-
-  const handleResetPrefs = async () => {
-    const prefs = await window.messagesmith?.prefs.update({
-      globalRequestTimeoutMs: 10_000,
-      proxyUrl: undefined,
-      dataMaskingRules: [],
-    });
-    if (prefs) {
-      setGlobalTimeoutMs(prefs.globalRequestTimeoutMs);
-      setProxyUrl('');
-      setMaskingRules([]);
-    }
-  };
-
   const handleSelectGroup = async (groupId: string) => {
     setSelectedGroup(groupId);
     const res = await window.messagesmith?.kafka.getConsumerOffsets(broker.id, groupId);
@@ -512,35 +460,6 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
     });
     if (res.ok) void loadAcls();
     else setError(res.error ?? 'Falha ao criar ACL');
-  };
-
-  const handleAddMaskRule = async () => {
-    if (!newMaskPath.trim() || !window.messagesmith) return;
-    const updated: DataMaskingRule[] = [
-      ...maskingRules,
-      {
-        id: `mask-${Date.now()}`,
-        name: newMaskPath.trim(),
-        fieldPaths: [newMaskPath.trim()],
-        strategy: 'redact',
-        enabled: true,
-      },
-    ];
-    const prefs = await window.messagesmith.prefs.update({ dataMaskingRules: updated });
-    setMaskingRules(prefs.dataMaskingRules);
-    setNewMaskPath('');
-  };
-
-  const handleRemoveMaskRule = async (id: string) => {
-    if (!window.messagesmith) return;
-    const updated = maskingRules.filter((r) => r.id !== id);
-    const prefs = await window.messagesmith.prefs.update({ dataMaskingRules: updated });
-    setMaskingRules(prefs.dataMaskingRules);
-  };
-
-  const handleDiagnose = async () => {
-    const res = await window.messagesmith?.prefs.diagnoseNetwork(diagHost, diagPort, diagTls);
-    if (res) setDiagResult(res);
   };
 
   return (
@@ -1556,170 +1475,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
           )}
 
           {kafkaTab === 'utilities' && (
-            <div className="flex h-full flex-1 flex-col overflow-hidden bg-panel xl:flex-row">
-              <div
-                style={{ width: `${utilitiesLeftWidth}px` }}
-                className="min-h-0 w-full shrink-0 overflow-y-auto p-3 xl:h-full xl:w-auto"
-              >
-                <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  <Activity className="h-3.5 w-3.5 text-brand" /> {t('kafka.networkDiagTitle')}
-                </h3>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <input
-                    type="text"
-                    value={diagHost}
-                    onChange={(e) => setDiagHost(e.target.value)}
-                    className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
-                  />
-                  <input
-                    type="number"
-                    value={diagPort}
-                    onChange={(e) => setDiagPort(Number(e.target.value))}
-                    className="w-24 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
-                  />
-                  <label className="flex items-center gap-1.5 text-fg-muted">
-                    <input type="checkbox" checked={diagTls} onChange={(e) => setDiagTls(e.target.checked)} />
-                    TLS
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => void handleDiagnose()}
-                    className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
-                  >
-                    Testar
-                  </button>
-                </div>
-                {diagResult && (
-                  <div className="mt-3">
-                    <PayloadViewer value={JSON.stringify(diagResult, null, 2)} />
-                  </div>
-                )}
-
-                {/* Regras de Data Masking */}
-                <div className="mt-5 border-t border-line pt-4">
-                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    Data Masking (JSON Paths)
-                  </h4>
-                  <div className="flex gap-2 text-xs">
-                    <input
-                      type="text"
-                      value={newMaskPath}
-                      onChange={(e) => setNewMaskPath(e.target.value)}
-                      placeholder="$.cpf ou $.user.password"
-                      className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void handleAddMaskRule()}
-                      className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
-                    >
-                      + Regra
-                    </button>
-                  </div>
-                  <div className="mt-2 space-y-1">
-                    {maskingRules.map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex items-center justify-between rounded border border-line bg-shell px-2.5 py-1 font-mono text-[11px]"
-                      >
-                        <span>{r.fieldPaths.join(', ')} ({r.strategy})</span>
-                        <button
-                          type="button"
-                          onClick={() => void handleRemoveMaskRule(r.id)}
-                          className="text-fg-subtle hover:text-danger"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Preferências Globais */}
-                <div className="mt-5 border-t border-line pt-4">
-                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    {t('kafka.globalPrefsTitle')}
-                  </h4>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <input
-                      type="number"
-                      value={globalTimeoutMs}
-                      onChange={(e) => setGlobalTimeoutMs(Number(e.target.value))}
-                      className="w-28 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
-                      title="Timeout Global (ms)"
-                    />
-                    <input
-                      type="text"
-                      value={proxyUrl}
-                      onChange={(e) => setProxyUrl(e.target.value)}
-                      placeholder="Proxy URL (opcional)"
-                      className="flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveGlobalPrefs()}
-                      className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
-                    >
-                      Salvar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleResetPrefs()}
-                      className="rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-fg hover:bg-hover"
-                    >
-                      Reset
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="hidden xl:flex">
-                <SplitResizer
-                  direction="vertical"
-                  currentSize={utilitiesLeftWidth}
-                  onResize={setUtilitiesLeftWidth}
-                  onReset={resetUtilitiesLeftWidth}
-                />
-              </div>
-
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-3">
-                <h3 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  Health &amp; Event Log Local
-                </h3>
-                <div className="min-h-0 flex-1 overflow-hidden">
-                  <VirtualMessageTable
-                    rows={logs}
-                    getKey={(l) => l.id}
-                    heightClass="h-full"
-                    emptyText="Nenhum evento registrado."
-                    columns={[
-                      {
-                        key: 'time',
-                        header: 'Hora',
-                        defaultWidth: 88,
-                        render: (l) => <span className="text-fg-muted">{l.timestamp.slice(11, 19)}</span>,
-                      },
-                      {
-                        key: 'level',
-                        header: 'Nível',
-                        defaultWidth: 72,
-                        render: (l) => (
-                          <span className={l.level === 'error' ? 'text-danger' : 'text-ok'}>
-                            {l.level.toUpperCase()}
-                          </span>
-                        ),
-                      },
-                      {
-                        key: 'message',
-                        header: 'Mensagem',
-                        widthClass: 'min-w-[200px] flex-1',
-                        render: (l) => l.message,
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            </div>
+            <UtilitiesPanel
+              defaultHost="localhost"
+              defaultPort={9092}
+              storageKey="messagesmith-kafka-utilities-w"
+            />
           )}
 
           {kafkaTab === 'ksqldb' && (

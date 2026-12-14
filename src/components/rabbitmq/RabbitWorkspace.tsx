@@ -14,11 +14,13 @@ import {
   Trash2,
   Eraser,
   Download,
+  Wrench,
 } from 'lucide-react';
 import { useAppStore, type RabbitTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
 import { VirtualMessageTable } from '@/components/common/VirtualMessageTable';
 import { SplitResizer, useResizablePane } from '@/components/common/SplitResizer';
+import { UtilitiesPanel } from '@/components/common/UtilitiesPanel';
 import { TopologyGraphSvg } from '@/components/rabbitmq/TopologyGraphSvg';
 import type {
   BrokerProfile,
@@ -37,6 +39,7 @@ const RABBIT_TABS: Array<{ id: RabbitTab; label: string; icon: typeof Inbox }> =
   { id: 'livespy', label: 'Live Spy', icon: Eye },
   { id: 'topology', label: 'Topologia & Bindings', icon: GitBranch },
   { id: 'health', label: 'Health & Drain Forecast', icon: Activity },
+  { id: 'utilities', label: 'Rede & Utilitários', icon: Wrench },
 ];
 
 export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
@@ -386,7 +389,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
       <div className="flex-1 overflow-hidden">
         <div className="flex h-full w-full flex-col">
-          {status !== 'connected' ? (
+          {status !== 'connected' && rabbitTab !== 'utilities' ? (
             <div className="flex h-full flex-col items-center justify-center bg-panel p-10 text-center">
               <h2 className="text-sm font-semibold text-fg">{broker.name}</h2>
               <p className="mt-1 font-mono text-xs text-fg-muted">
@@ -1033,6 +1036,13 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
               </div>
             </div>
+          )}
+          {rabbitTab === 'utilities' && (
+            <UtilitiesPanel
+              defaultHost="localhost"
+              defaultPort={5672}
+              storageKey="messagesmith-rabbit-utilities-w"
+            />
           )}
             </>
           )}

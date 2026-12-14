@@ -17,7 +17,8 @@ export type RabbitTab =
   | 'dlq'
   | 'livespy'
   | 'topology'
-  | 'health';
+  | 'health'
+  | 'utilities';
 
 export type ThemeMode = 'dark' | 'light';
 

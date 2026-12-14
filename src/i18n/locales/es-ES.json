@@ -43,7 +43,13 @@
     "refresh": "Actualizar",
     "save": "Guardar",
     "delete": "Eliminar",
-    "create": "Crear"
+    "create": "Crear",
+    "test": "Probar",
+    "rule": "Regla",
+    "noEvents": "No hay eventos registrados.",
+    "time": "Hora",
+    "level": "Nivel",
+    "message": "Mensaje"
   },
   "modal": {
     "editTitle": "Editar Perfil — {{name}}",
@@ -113,7 +119,8 @@
       "dlq": "Búsqueda y DLQ Replay",
       "livespy": "Live Spy",
       "topology": "Topología y Bindings",
-      "health": "Health y Drain Forecast"
+      "health": "Health y Drain Forecast",
+      "utilities": "Red y Utilidades"
     },
     "connectPrompt": "Haz clic en Conectar para inspeccionar RabbitMQ.",
     "connectButton": "Conectar al Bróker",
