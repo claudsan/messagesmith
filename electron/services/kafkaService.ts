@@ -39,7 +39,7 @@ interface KafkaClientEntry {
   producer?: Producer;
 }
 
-function renderDynamicTokens(template: string | null, counter: number): string | null {
+export function renderDynamicTokens(template: string | null, counter: number): string | null {
   if (template === null) return null;
   return template
     .replace(/\{\{uuid\}\}/g, () => crypto.randomUUID())
@@ -54,7 +54,7 @@ function renderDynamicTokens(template: string | null, counter: number): string |
     });
 }
 
-function detectFormatHint(value: string | null): KafkaMessageRecord['formatHint'] {
+export function detectFormatHint(value: string | null): KafkaMessageRecord['formatHint'] {
   if (value === null) return 'null';
   const trimmed = value.trim();
   if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
