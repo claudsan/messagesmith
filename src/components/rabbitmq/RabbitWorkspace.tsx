@@ -383,7 +383,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
               >
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    Filas ({defaultVhost})
+                    {t('rabbitmq.queues')} ({defaultVhost})
                   </h3>
                   <button
                     type="button"
@@ -579,21 +579,25 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 {/* Publicar Mensagem */}
                 <div className="shrink-0 bg-panel p-3 text-xs">
                   <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    Enviar Mensagem {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
+                    {t('rabbitmq.sendMessage')} {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
                   </h3>
                   <div className="mb-2 flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={pubExchange}
                       onChange={(e) => setPubExchange(e.target.value)}
-                      placeholder="Exchange (vazio = envio direto para fila)"
+                      placeholder={t('rabbitmq.exchangePlaceholder')}
                       className="min-w-[160px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                     />
                     <input
                       type="text"
                       value={pubRoutingKey}
                       onChange={(e) => setPubRoutingKey(e.target.value)}
-                      placeholder={selectedQueue ? `Routing Key (padrão: ${selectedQueue})` : 'Routing Key / Nome da Fila'}
+                      placeholder={
+                        selectedQueue
+                          ? t('rabbitmq.routingKeyPlaceholder', { queue: selectedQueue })
+                          : t('rabbitmq.routingKeyFallback')
+                      }
                       className="min-w-[160px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                     />
                   </div>
@@ -611,7 +615,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                       disabled={!pubRoutingKey.trim() && !selectedQueue}
                       className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-1.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                     >
-                      <Send className="h-3.5 w-3.5" /> Enviar Mensagem
+                      <Send className="h-3.5 w-3.5" /> {t('rabbitmq.publishButton')}
                     </button>
                   </div>
                 </div>
@@ -638,7 +642,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   onClick={() => void handleLoadDlqGroups()}
                   className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
                 >
-                  Agrupar Dead-Letters
+                  {t('rabbitmq.groupDlq')}
                 </button>
                 <input
                   type="text"
@@ -669,7 +673,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </label>
                 <label className="flex items-center gap-1 text-fg-muted">
                   <input type="checkbox" checked={stripDeath} onChange={(e) => setStripDeath(e.target.checked)} />
-                  Limpar x-death
+                  {t('rabbitmq.clearXDeath')}
                 </label>
               </div>
 
@@ -701,7 +705,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                       className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover"
                     >
                       <Send className="h-3.5 w-3.5" />
-                      {dryRun ? 'Simular Replay' : 'Reenviar Lote'}
+                      {dryRun ? t('rabbitmq.simulateReplay') : t('rabbitmq.sendBatch')}
                     </button>
                   </div>
                 ))}
@@ -735,7 +739,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   onClick={() => setSpyMessages([])}
                   className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-fg hover:bg-hover"
                 >
-                  Limpar
+                  {t('rabbitmq.clear')}
                 </button>
                 <button
                   type="button"
@@ -746,7 +750,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   }`}
                 >
                   {spyActive ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                  {spyActive ? 'Parar Live Spy' : 'Iniciar Live Spy'}
+                  {spyActive ? t('rabbitmq.stopLiveSpy') : t('rabbitmq.startLiveSpy')}
                 </button>
               </div>
 
@@ -757,7 +761,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   selectedKey={selectedSpy?.id}
                   onSelect={(m) => setSelectedSpy(m)}
                   heightClass="h-64"
-                  emptyText="Inicie o Live Spy para acompanhar mensagens sem removê-las ou reordená-las na fila."
+                  emptyText={t('rabbitmq.liveSpyEmpty')}
                   columns={[
                     {
                       key: 'rk',
@@ -858,7 +862,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   Grafo Visual &amp; Bindings ({defaultVhost})
                 </h3>
                 {!topology ? (
-                  <p className="text-xs text-fg-muted">Carregando topologia...</p>
+                  <p className="text-xs text-fg-muted">{t('rabbitmq.loadingTopology')}</p>
                 ) : (
                   <>
                     <TopologyGraphSvg topology={topology} />
@@ -895,11 +899,11 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 className="flex w-full shrink-0 flex-col overflow-y-auto p-3 xl:h-full xl:w-auto"
               >
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  <ShieldAlert className="h-3.5 w-3.5 text-warn" /> Health Report
+                  <ShieldAlert className="h-3.5 w-3.5 text-warn" /> {t('rabbitmq.healthReport')}
                 </h3>
                 <div className="space-y-2">
                   {findings.length === 0 ? (
-                    <p className="text-xs text-ok">Nenhum alerta crítico ou de backlog detectado.</p>
+                    <p className="text-xs text-ok">{t('rabbitmq.noHealthAlerts')}</p>
                   ) : (
                     findings.map((f) => (
                       <div key={f.id} className="rounded-lg border border-line bg-shell p-3 text-xs">
@@ -936,14 +940,14 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
 
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-3">
                 <h3 className="mb-3 shrink-0 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  Drain Forecast (Previsão de Escoamento)
+                  {t('rabbitmq.drainForecast')}
                 </h3>
                 <div className="min-h-0 flex-1 overflow-hidden">
                   <VirtualMessageTable
                     rows={forecasts}
                     getKey={(f) => f.queue}
                     heightClass="h-full"
-                    emptyText="Nenhuma fila encontrada para previsão."
+                    emptyText={t('rabbitmq.noDrainQueues')}
                     columns={[
                       {
                         key: 'queue',

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Copy, Check } from 'lucide-react';
 
 type ViewMode = 'raw' | 'json' | 'hex';
@@ -120,6 +121,7 @@ function highlightJsonLines(formatted: string): ReactNode[] {
 }
 
 export function PayloadViewer({ value }: { value: string | null }) {
+  const { t } = useTranslation();
   const looksLikeJson = useMemo(() => (value ? isJsonPayload(value) : false), [value]);
   const [modeOverride, setModeOverride] = useState<ViewMode | null>(null);
   const [copied, setCopied] = useState(false);
@@ -157,10 +159,10 @@ export function PayloadViewer({ value }: { value: string | null }) {
           type="button"
           onClick={() => void handleCopy()}
           className="flex items-center gap-1 rounded bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-fg-muted hover:text-fg"
-          title="Copiar payload"
+          title={t('common.copyPayload')}
         >
           {copied ? <Check className="h-3 w-3 text-ok" /> : <Copy className="h-3 w-3" />}
-          {copied ? 'Copiado' : 'Copiar'}
+          {copied ? t('common.copied') : t('common.copy')}
         </button>
       </div>
       <div className="max-h-64 overflow-auto rounded border border-line/60 bg-shell p-2.5 font-mono text-[11px] text-fg selectable">

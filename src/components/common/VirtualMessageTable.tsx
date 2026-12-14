@@ -1,4 +1,5 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 export interface TableColumn<T> {
@@ -28,6 +29,7 @@ export function VirtualMessageTable<T>({
   emptyText: string;
   heightClass?: string;
 }) {
+  const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
   const [colWidths, setColWidths] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
@@ -113,7 +115,7 @@ export function VirtualMessageTable<T>({
                 <div
                   onMouseDown={(e) => startResize(e, col)}
                   onDoubleClick={() => resetColumn(col)}
-                  title="Arraste para redimensionar (duplo clique para resetar)"
+                  title={t('common.resizeColumn')}
                   className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize rounded hover:bg-brand/70"
                 />
               )}

@@ -28,7 +28,22 @@
   "app": {
     "noBrokerSelected": "Nenhum broker {{broker}} selecionado",
     "noBrokerHint": "Adicione ou selecione um perfil na barra lateral para iniciar a inspeção local-first.",
-    "newConnection": "+ Nova Conexão"
+    "newConnection": "+ Nova Conexão",
+    "connectedOne": "broker conectado",
+    "connectedMany": "brokers conectados"
+  },
+  "common": {
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyPayload": "Copiar payload",
+    "resizeColumn": "Arraste para redimensionar (duplo clique para resetar)",
+    "exportJsonl": "Exportar JSONL",
+    "editAndResend": "Editar & Reenviar",
+    "actions": "Ações",
+    "refresh": "Atualizar",
+    "save": "Salvar",
+    "delete": "Remover",
+    "create": "Criar"
   },
   "modal": {
     "editTitle": "Editar Perfil — {{name}}",
@@ -78,7 +93,19 @@
     "send": "Enviar",
     "clone": "Clonar",
     "clear": "Limpar",
-    "recreate": "Recriar"
+    "recreate": "Recriar",
+    "filterPlaceholder": "Filtrar payload ou key... (Ctrl+K)",
+    "emptyMessages": "Selecione um tópico e clique em \"Buscar Últimas 50\" ou \"Live Tail\".",
+    "dynamicTokens": "Tokens dinâmicos",
+    "batch": "Lote",
+    "partitionAuto": "Partição (auto)",
+    "keyOptional": "Key (opcional)",
+    "keyNull": "Key = null real",
+    "soundAlert": "Notificação sonora no stream",
+    "noStorageDirs": "Nenhum diretório de storage reportado.",
+    "sentFeedback": "Enviadas {{count}} mensagem(ns) em {{ms}}ms.",
+    "networkDiagTitle": "Diagnóstico de Rede (host:port)",
+    "globalPrefsTitle": "Preferências Globais (Timeout & Proxy)"
   },
   "rabbitmq": {
     "tabs": {
@@ -101,6 +128,15 @@
     "stopLiveSpy": "Parar Live Spy",
     "clear": "Limpar",
     "healthReport": "Health Report",
-    "drainForecast": "Drain Forecast (Previsão de Escoamento)"
+    "drainForecast": "Drain Forecast (Previsão de Escoamento)",
+    "filterPlaceholder": "Texto... (Ctrl+K)",
+    "routingKeyPlaceholder": "Routing Key (padrão: {{queue}})",
+    "routingKeyFallback": "Routing Key / Nome da Fila",
+    "exchangePlaceholder": "Exchange (vazio = envio direto para fila)",
+    "clearXDeath": "Limpar x-death",
+    "liveSpyEmpty": "Inicie o Live Spy para acompanhar mensagens sem removê-las ou reordená-las na fila.",
+    "loadingTopology": "Carregando topologia...",
+    "noHealthAlerts": "Nenhum alerta crítico ou de backlog detectado.",
+    "noDrainQueues": "Nenhuma fila encontrada para previsão."
   }
 }

@@ -103,7 +103,7 @@ export function App() {
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className={`h-2 w-2 rounded-full ${connectedCount > 0 ? 'bg-ok' : 'bg-fg-subtle'}`} />
-            {connectedCount} {connectedCount === 1 ? 'broker conectado' : 'brokers conectados'}
+            {connectedCount} {connectedCount === 1 ? t('app.connectedOne') : t('app.connectedMany')}
           </span>
           {activeBroker && (
             <span className="hidden text-fg-subtle sm:inline">

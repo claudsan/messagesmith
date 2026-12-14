@@ -595,7 +595,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs text-fg hover:bg-hover"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  Atualizar Cluster
+                  {t('kafka.refreshCluster')}
                 </button>
               </div>
 
@@ -682,7 +682,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                   className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs text-fg hover:bg-hover"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  Atualizar Brokers
+                  {t('kafka.refreshBrokers')}
                 </button>
               </div>
 
@@ -885,7 +885,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 className="flex w-full shrink-0 flex-col overflow-hidden bg-panel p-3 xl:h-full xl:w-auto"
               >
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">Tópicos</h3>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{t('kafka.topics')}</h3>
                   <button
                     type="button"
                     onClick={() => void loadTopics()}
@@ -967,21 +967,21 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       onClick={() => void handleCloneTopic()}
                       className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-fg hover:bg-hover"
                     >
-                      <Copy className="h-3 w-3" /> Clonar
+                      <Copy className="h-3 w-3" /> {t('kafka.clone')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleClearTopic()}
                       className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-fg hover:bg-hover"
                     >
-                      <Eraser className="h-3 w-3" /> Limpar
+                      <Eraser className="h-3 w-3" /> {t('kafka.clear')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleRecreateTopic()}
                       className="flex items-center gap-1 rounded border border-line bg-elevated px-2 py-1 text-danger hover:bg-hover"
                     >
-                      <RotateCcw className="h-3 w-3" /> Recriar
+                      <RotateCcw className="h-3 w-3" /> {t('kafka.recreate')}
                     </button>
                   </div>
                 )}
@@ -1044,7 +1044,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       type="text"
                       value={textFilter}
                       onChange={(e) => setTextFilter(e.target.value)}
-                      placeholder="Filtrar payload ou key..."
+                      placeholder={t('kafka.filterPlaceholder')}
                       className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
                     />
                     <button
@@ -1053,7 +1053,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       disabled={!selectedTopic || loading}
                       className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-xs font-medium text-fg hover:bg-hover disabled:opacity-50"
                     >
-                      Buscar Últimas 50
+                      {t('kafka.queryLatest')}
                     </button>
                     <label className="flex items-center gap-1 text-xs text-fg-muted">
                       <input
@@ -1070,12 +1070,12 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       title="Exportar dump JSONL"
                       className="flex items-center gap-1 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-fg hover:bg-hover disabled:opacity-40"
                     >
-                      <Download className="h-3.5 w-3.5" /> Dump
+                      <Download className="h-3.5 w-3.5" /> {t('kafka.dump')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSoundAlert((s) => !s)}
-                      title="Notificação sonora no stream"
+                      title={t('kafka.soundAlert')}
                       className={`rounded-lg border p-1.5 ${
                         soundAlert ? 'border-brand bg-brand/15 text-brand' : 'border-line bg-elevated text-fg-muted'
                       }`}
@@ -1091,7 +1091,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       }`}
                     >
                       {streaming ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                      {streaming ? 'Parar Stream' : 'Live Stream'}
+                      {streaming ? t('kafka.stopTail') : t('kafka.liveTail')}
                     </button>
                   </div>
 
@@ -1101,7 +1101,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                       getKey={(m) => m.id}
                       selectedKey={selectedMessage?.id}
                       onSelect={(m) => setSelectedMessage(m)}
-                      emptyText='Selecione um tópico e clique em "Buscar Últimas 50" ou "Live Tail".'
+                      emptyText={t('kafka.emptyMessages')}
                       heightClass="h-full"
                       columns={[
                       {
@@ -1177,7 +1177,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                           onClick={() => handleLoadIntoProducer(selectedMessage)}
                           className="rounded border border-line bg-elevated px-2 py-0.5 text-[11px] text-brand hover:bg-hover"
                         >
-                          Editar &amp; Reenviar
+                          {t('common.editAndResend')}
                         </button>
                       </div>
                       <PayloadViewer value={selectedMessage.value} />
@@ -1188,7 +1188,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 <div ref={producerRef} className="shrink-0 bg-panel p-3">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                      Produzir Mensagem {selectedTopic ? `→ ${selectedTopic}` : ''}
+                      {t('kafka.produceToTopic')} {selectedTopic ? `→ ${selectedTopic}` : ''}
                     </h3>
                     <div className="flex items-center gap-3 text-xs">
                       <label className="flex items-center gap-1.5 text-fg-muted">
@@ -1197,10 +1197,10 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                           checked={prodTokens}
                           onChange={(e) => setProdTokens(e.target.checked)}
                         />
-                        Tokens dinâmicos
+                        {t('kafka.dynamicTokens')}
                       </label>
                       <label className="flex items-center gap-1.5 text-fg-muted">
-                        Lote:
+                        {t('kafka.batch')}:
                         <input
                           type="number"
                           min={1}
@@ -1220,7 +1220,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         min={0}
                         value={prodPartition}
                         onChange={(e) => setProdPartition(e.target.value)}
-                        placeholder="Partição (auto)"
+                        placeholder={t('kafka.partitionAuto')}
                         className="w-28 rounded-lg border border-line bg-shell px-2.5 py-1.5 font-mono text-fg"
                       />
                       <input
@@ -1228,7 +1228,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         value={prodKey}
                         disabled={prodKeyNull}
                         onChange={(e) => setProdKey(e.target.value)}
-                        placeholder="Key (opcional)"
+                        placeholder={t('kafka.keyOptional')}
                         className="flex-1 rounded-lg border border-line bg-shell px-3 py-1.5 font-mono text-fg disabled:opacity-40"
                       />
                       <label className="flex items-center gap-1.5 text-fg-muted">
@@ -1302,7 +1302,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-1.5 text-xs font-semibold text-white shadow-brand hover:bg-brand-hover disabled:opacity-50"
                       >
                         <Send className="h-3.5 w-3.5" />
-                        Enviar
+                        {t('kafka.send')}
                       </button>
                     </div>
                   </div>
@@ -1548,7 +1548,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 className="min-h-0 w-full shrink-0 overflow-y-auto p-3 xl:h-full xl:w-auto"
               >
                 <h3 className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                  <Activity className="h-3.5 w-3.5 text-brand" /> Diagnóstico de Rede (host:port)
+                  <Activity className="h-3.5 w-3.5 text-brand" /> {t('kafka.networkDiagTitle')}
                 </h3>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <input
@@ -1624,7 +1624,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 {/* Preferências Globais */}
                 <div className="mt-5 border-t border-line pt-4">
                   <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">
-                    Preferências Globais (Timeout &amp; Proxy)
+                    {t('kafka.globalPrefsTitle')}
                   </h4>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <input

@@ -28,7 +28,22 @@
   "app": {
     "noBrokerSelected": "No {{broker}} broker selected",
     "noBrokerHint": "Add or select a profile in the sidebar to start local-first inspection.",
-    "newConnection": "+ New Connection"
+    "newConnection": "+ New Connection",
+    "connectedOne": "broker connected",
+    "connectedMany": "brokers connected"
+  },
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyPayload": "Copy payload",
+    "resizeColumn": "Drag to resize (double-click to reset)",
+    "exportJsonl": "Export JSONL",
+    "editAndResend": "Edit & Resend",
+    "actions": "Actions",
+    "refresh": "Refresh",
+    "save": "Save",
+    "delete": "Delete",
+    "create": "Create"
   },
   "modal": {
     "editTitle": "Edit Profile — {{name}}",
@@ -78,7 +93,19 @@
     "send": "Send",
     "clone": "Clone",
     "clear": "Clear",
-    "recreate": "Recreate"
+    "recreate": "Recreate",
+    "filterPlaceholder": "Filter payload or key... (Ctrl+K)",
+    "emptyMessages": "Select a topic and click \"Fetch Latest 50\" or \"Live Tail\".",
+    "dynamicTokens": "Dynamic tokens",
+    "batch": "Batch",
+    "partitionAuto": "Partition (auto)",
+    "keyOptional": "Key (optional)",
+    "keyNull": "Key = real null",
+    "soundAlert": "Sound notification on stream",
+    "noStorageDirs": "No storage directories reported.",
+    "sentFeedback": "Sent {{count}} message(s) in {{ms}}ms.",
+    "networkDiagTitle": "Network Diagnostics (host:port)",
+    "globalPrefsTitle": "Global Preferences (Timeout & Proxy)"
   },
   "rabbitmq": {
     "tabs": {
@@ -101,6 +128,15 @@
     "stopLiveSpy": "Stop Live Spy",
     "clear": "Clear",
     "healthReport": "Health Report",
-    "drainForecast": "Drain Forecast"
+    "drainForecast": "Drain Forecast",
+    "filterPlaceholder": "Text... (Ctrl+K)",
+    "routingKeyPlaceholder": "Routing Key (default: {{queue}})",
+    "routingKeyFallback": "Routing Key / Queue Name",
+    "exchangePlaceholder": "Exchange (empty = direct to queue)",
+    "clearXDeath": "Clear x-death",
+    "liveSpyEmpty": "Start Live Spy to monitor messages without removing or reordering them in the queue.",
+    "loadingTopology": "Loading topology...",
+    "noHealthAlerts": "No critical or backlog alerts detected.",
+    "noDrainQueues": "No queues found for forecast."
   }
 }
