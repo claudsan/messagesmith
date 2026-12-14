@@ -66,6 +66,35 @@ export function detectFormatHint(value: string | null): KafkaMessageRecord['form
   return 'text';
 }
 
+/**
+ * Extrai o Magic Byte (0x00) e o Schema ID (UInt32BE) do Confluent Wire Format.
+ */
+export function parseConfluentWireFormat(raw: Buffer | null): {
+  schemaId?: number;
+  payload: Buffer | null;
+} {
+  if (!raw) return { payload: null };
+  if (raw.length >= 5 && raw[0] === 0x00) {
+    const schemaId = raw.readUInt32BE(1);
+    if (schemaId > 0) {
+      return { schemaId, payload: raw.subarray(5) };
+    }
+  }
+  return { payload: raw };
+}
+
+function decodeKafkaValue(
+  raw: Buffer | null,
+  trimAtBytes?: number,
+): { value: string | null; schemaId?: number } {
+  const { schemaId, payload } = parseConfluentWireFormat(raw);
+  let value = payload ? payload.toString('utf8') : null;
+  if (trimAtBytes && value && value.length > trimAtBytes) {
+    value = `${value.slice(0, trimAtBytes)}... [trimmed]`;
+  }
+  return { value, schemaId };
+}
+
 export class KafkaService {
   private clients = new Map<string, KafkaClientEntry>();
   private activeStreamConsumers = new Map<string, Consumer>();
@@ -119,7 +148,7 @@ export class KafkaService {
     void consumer.run({
       eachMessage: async ({ partition, message }) => {
         const keyStr = message.key ? message.key.toString('utf8') : null;
-        const valStr = message.value ? message.value.toString('utf8') : null;
+        const { value: valStr, schemaId } = decodeKafkaValue(message.value);
         if (normalizedFilter) {
           const hay = `${keyStr ?? ''} ${valStr ?? ''}`.toLowerCase();
           if (!hay.includes(normalizedFilter)) return;
@@ -140,6 +169,7 @@ export class KafkaService {
           value: valStr,
           rawSizeBytes: (message.key?.length ?? 0) + (message.value?.length ?? 0),
           headers,
+          schemaId,
           formatHint: detectFormatHint(valStr),
         });
       },
@@ -412,11 +442,8 @@ export class KafkaService {
           .run({
             eachMessage: async ({ partition, message }) => {
               const keyStr = message.key ? message.key.toString('utf8') : null;
-              let valStr = message.value ? message.value.toString('utf8') : null;
-
-              if (query.trimPayloadAtBytes && valStr && valStr.length > query.trimPayloadAtBytes) {
-                valStr = `${valStr.slice(0, query.trimPayloadAtBytes)}... [trimmed]`;
-              }
+              const decoded = decodeKafkaValue(message.value, query.trimPayloadAtBytes);
+              let valStr = decoded.value;
 
               if (normalizedFilter) {
                 const hay = `${keyStr ?? ''} ${valStr ?? ''}`.toLowerCase();
@@ -447,6 +474,7 @@ export class KafkaService {
                 value: valStr,
                 rawSizeBytes: (message.key?.length ?? 0) + (message.value?.length ?? 0),
                 headers,
+                schemaId: decoded.schemaId,
                 formatHint: detectFormatHint(valStr),
                 maskedFields,
               });

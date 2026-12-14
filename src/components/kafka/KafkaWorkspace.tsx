@@ -1104,6 +1104,11 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                         <span>
                           p{selectedMessage.partition} • offset {selectedMessage.offset} • key:{' '}
                           {selectedMessage.key === null ? '<null>' : selectedMessage.key || '""'}
+                          {selectedMessage.schemaId !== undefined && (
+                            <span className="ml-2 rounded bg-elevated px-1.5 py-0.5 text-[10px] text-info">
+                              schema #{selectedMessage.schemaId}
+                            </span>
+                          )}
                         </span>
                         <button
                           type="button"
