@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Inbox,
@@ -13,6 +13,7 @@ import {
   Plus,
   Trash2,
   Eraser,
+  Download,
 } from 'lucide-react';
 import { useAppStore, type RabbitTab } from '@/store/useAppStore';
 import { PayloadViewer } from '@/components/common/PayloadViewer';
@@ -78,6 +79,39 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
   const [pubRoutingKey, setPubRoutingKey] = useState('');
   const [pubPayload, setPubPayload] = useState('{"event":"test","ts":"now"}');
   const [pubFeedback, setPubFeedback] = useState<string | null>(null);
+  const filterInputRef = useRef<HTMLInputElement>(null);
+  const producerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && rabbitTab === 'queues') {
+        e.preventDefault();
+        filterInputRef.current?.focus();
+        filterInputRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [rabbitTab]);
+
+  const handleLoadIntoProducer = (m: RabbitMessageRecord) => {
+    setPubExchange(m.exchange);
+    setPubRoutingKey(m.routingKey);
+    setPubPayload(m.payload);
+    producerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const handleExportDump = () => {
+    if (peekMessages.length === 0) return;
+    const jsonl = peekMessages.map((m) => JSON.stringify(m)).join('\n');
+    const blob = new Blob([jsonl], { type: 'application/x-ndjson' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedQueue || 'queue'}-peek.jsonl`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // Live Spy
   const [spyActive, setSpyActive] = useState(false);
@@ -480,10 +514,11 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-line bg-panel p-3">
                   <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
                   <input
+                    ref={filterInputRef}
                     type="text"
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
-                    placeholder="Texto..."
+                    placeholder={t('rabbitmq.filterPlaceholder')}
                     className="min-w-[140px] flex-1 rounded-lg border border-line bg-shell px-2.5 py-1.5 text-xs text-fg focus:border-brand focus:outline-none"
                   />
                   <input
@@ -502,11 +537,20 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                   />
                   <button
                     type="button"
+                    onClick={handleExportDump}
+                    disabled={peekMessages.length === 0}
+                    title={t('common.exportJsonl')}
+                    className="flex items-center gap-1 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-xs text-fg hover:bg-hover disabled:opacity-40"
+                  >
+                    <Download className="h-3.5 w-3.5" /> {t('kafka.dump')}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => void handleSafePeek()}
                     disabled={!selectedQueue || loading}
                     className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
                   >
-                    <Play className="h-3 w-3" /> Safe Peek
+                    <Play className="h-3 w-3" /> {t('rabbitmq.safePeek')}
                   </button>
                 </div>
 
@@ -559,9 +603,15 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                     <div className="mt-2 max-h-60 shrink-0 overflow-y-auto rounded-lg border border-line bg-shell p-3">
                       <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-fg-muted">
                         <span>
-                          exchange: {selectedPeek.exchange || '(default)'} • rk: {selectedPeek.routingKey}
+                          exchange: {selectedPeek.exchange || '(default)'} • rk: {selectedPeek.routingKey} • {selectedPeek.sizeBytes} bytes
                         </span>
-                        <span>{selectedPeek.sizeBytes} bytes</span>
+                        <button
+                          type="button"
+                          onClick={() => handleLoadIntoProducer(selectedPeek)}
+                          className="rounded border border-line bg-elevated px-2 py-0.5 text-[11px] text-brand hover:bg-hover"
+                        >
+                          {t('common.editAndResend')}
+                        </button>
                       </div>
                       <PayloadViewer value={selectedPeek.payload} />
                       {selectedPeek.deaths && selectedPeek.deaths.length > 0 && (
@@ -577,7 +627,7 @@ export function RabbitWorkspace({ broker }: { broker: BrokerProfile }) {
                 </div>
 
                 {/* Publicar Mensagem */}
-                <div className="shrink-0 bg-panel p-3 text-xs">
+                <div ref={producerRef} className="shrink-0 bg-panel p-3 text-xs">
                   <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-fg-muted">
                     {t('rabbitmq.sendMessage')} {selectedQueue && !pubExchange.trim() ? `→ ${selectedQueue}` : ''}
                   </h3>

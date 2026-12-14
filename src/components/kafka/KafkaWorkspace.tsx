@@ -142,6 +142,19 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
   const [prodTokens, setProdTokens] = useState(true);
   const [prodFeedback, setProdFeedback] = useState<string | null>(null);
   const producerRef = useRef<HTMLDivElement>(null);
+  const filterInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && kafkaTab === 'topics') {
+        e.preventDefault();
+        filterInputRef.current?.focus();
+        filterInputRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [kafkaTab]);
 
   // Consumers
   const [consumers, setConsumers] = useState<KafkaConsumerGroupSummary[]>([]);
@@ -1041,6 +1054,7 @@ export function KafkaWorkspace({ broker }: { broker: BrokerProfile }) {
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-line bg-panel p-3">
                   <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2">
                     <input
+                      ref={filterInputRef}
                       type="text"
                       value={textFilter}
                       onChange={(e) => setTextFilter(e.target.value)}
