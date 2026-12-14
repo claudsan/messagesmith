@@ -2,7 +2,10 @@
   "name": "messagesmith",
   "version": "0.1.0",
   "description": "MessageSmith — Open-Source Desktop Forge for Apache Kafka & RabbitMQ",
-  "author": "MessageSmith Contributors",
+  "author": {
+    "name": "claudsan",
+    "email": "claudsan@users.noreply.github.com"
+  },
   "license": "MIT",
   "main": "dist-electron/electron/main.js",
   "scripts": {
@@ -48,6 +51,7 @@
     },
     "linux": {
       "category": "Development",
+      "maintainer": "claudsan <claudsan@users.noreply.github.com>",
       "target": [
         {
           "target": "AppImage",
