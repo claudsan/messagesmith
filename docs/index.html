@@ -37,8 +37,10 @@
           <option value="es-ES">🇪🇸 ES</option>
         </select>
         <button id="theme-toggle" type="button" class="btn" aria-label="Toggle theme">☀</button>
+        <a href="https://github.com/claudsan/messagesmith/releases/latest" target="_blank" rel="noreferrer"
+          class="btn btn-primary" data-i18n="nav.download">⬇ Download</a>
         <a href="https://github.com/claudsan/messagesmith" target="_blank" rel="noreferrer"
-          class="btn btn-primary">GitHub</a>
+          class="btn">GitHub</a>
       </div>
     </div>
   </header>
@@ -55,7 +57,9 @@
           topology — in a single desktop app that runs on your machine and keeps your credentials there.
         </p>
         <div class="hero-cta">
-          <a href="#quickstart" class="btn btn-primary btn-lg" data-i18n="hero.ctaStart">Get Started Locally</a>
+          <a href="https://github.com/claudsan/messagesmith/releases/latest" target="_blank" rel="noreferrer"
+            class="btn btn-primary btn-lg" data-i18n="hero.ctaDownload">⬇ Download v0.1.0</a>
+          <a href="#quickstart" class="btn btn-lg" data-i18n="hero.ctaStart">Get Started Locally</a>
           <a href="#story" class="btn btn-lg" data-i18n="hero.ctaStory">☕ Read how it was born</a>
         </div>
         <div class="hero-stats">
@@ -277,7 +281,11 @@
             <h3>MessageSmith</h3>
             <span class="family-role" data-i18n="fam.msgRole">KAFKA • RABBITMQ • DLQ</span>
             <p data-i18n="fam.msgDesc"></p>
-            <span class="family-link" data-i18n="fam.here">📍 You are here</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <span class="family-link" data-i18n="fam.here">📍 You are here</span>
+              <a href="https://github.com/claudsan/messagesmith/releases/latest" target="_blank" rel="noreferrer"
+                class="btn btn-primary" data-i18n="fam.download">⬇ Download v0.1.0</a>
+            </div>
           </div>
         </div>
       </div>
@@ -298,6 +306,10 @@
 <span class="p">$</span> npm install
 <span class="p">$</span> npm run dev        <span class="c"># Electron + Vite (hot reload)</span>
 <span class="p">$</span> npm run dist       <span class="c"># native installer (Windows / macOS / Linux)</span></pre>
+        </div>
+        <div class="hero-cta" style="margin-top:28px;margin-bottom:0">
+          <a href="https://github.com/claudsan/messagesmith/releases/latest" target="_blank" rel="noreferrer"
+            class="btn btn-primary btn-lg" data-i18n="qs.downloadBtn">⬇ Download Native Installer (Win / Linux / macOS)</a>
         </div>
       </div>
     </section>
